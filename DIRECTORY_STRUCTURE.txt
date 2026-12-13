@@ -1,0 +1,63 @@
+so-memory monorepo 目录说明
+
+so-memory/
+├── packages/                       Node / TypeScript 工作区
+│   ├── agent/
+│   │   ├── src/
+│   │   └── test/
+│   ├── benchmark/
+│   │   ├── src/
+│   │   └── test/
+│   ├── claude-code/
+│   │   ├── src/
+│   │   └── test/
+│   ├── mem/
+│   │   ├── src/
+│   │   │   ├── forget/
+│   │   │   ├── graph/
+│   │   │   ├── hybrid/
+│   │   │   ├── layered/
+│   │   │   ├── lesson/
+│   │   │   ├── postgres/
+│   │   │   ├── rag/
+│   │   │   ├── search/
+│   │   │   ├── shared/
+│   │   │   ├── storage/
+│   │   │   ├── index.ts
+│   │   │   ├── layers.ts
+│   │   │   └── memory.ts
+│   │   └── test/
+│   ├── panel/
+│   │   ├── src/
+│   │   └── test/
+│   ├── proxy/
+│   │   ├── src/
+│   │   └── test/
+│   └── scheduler/
+│       ├── src/
+│       └── test/
+├── python/                         新增：Python 工作区预留
+│   └── packages/
+│       └── so-memory/              首个 Python 包预留
+│           ├── src/
+│           │   └── so_memory/
+│           └── tests/
+├── docs/                           截图中已有的文档目录
+├── scripts/                        新增：跨语言开发脚本预留
+├── tests/                          新增：跨包、跨语言测试预留
+│   ├── integration/
+│   └── fixtures/
+├── evidence/                       本地还原证据记录，不属于原项目源码
+├── RECONSTRUCTION.txt              截图缺口与版本差异记录
+└── DIRECTORY_STRUCTURE.txt         本文件
+
+来源与约定
+- packages 下的包名、mem/src 下的模块目录及 mem/test 来自截图目录树。
+- 其他 Node 包的 src/test 子目录是本次预留结构，尚无截图源码。
+- python、scripts、顶层 tests 是本次扩充，不声称来自原项目。
+- Python 使用 src 布局；目录名 so-memory 与导入目录 so_memory 区分。
+- 空目录使用 .gitkeep 占位，便于后续纳入版本控制。
+- 不创建 node_modules、dist 等依赖或构建输出目录。
+- 尚未选择 Node/Python 包管理器或添加 workspace、构建、依赖配置。
+  这些目录目前是结构预留，还不是已配置好的工作区。
+- 已有三个 TypeScript 文件保持不变，原有截图缺口仍见 RECONSTRUCTION.txt。

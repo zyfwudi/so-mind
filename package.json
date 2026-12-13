@@ -1,0 +1,32 @@
+{
+  "name": "so-memory",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev:mem": "pnpm --filter @so-memory/mem dev",
+    "dev:agent": "pnpm --filter @so-memory/agent dev",
+    "dev:cc": "pnpm --filter @so-memory/claude-code dev",
+    "dev:proxy": "pnpm --filter @so-memory/proxy dev",
+    "dev:panel": "pnpm --filter @so-memory/panel dev",
+    "dev:playground": "pnpm --filter @so-memory/agent playground --store-dir ~/.so-memory/playground",
+    "dev:all": "bash scripts/dev-all.sh",
+    "dev:sched": "cd packages/scheduler && PYTHONPATH=src python3 -m so_sched.cli serve",
+    "test:sched": "cd packages/scheduler && PYTHONPATH=src python3 -m unittest discover -s tests",
+    "build:mem": "pnpm --filter @so-memory/mem build",
+    "build:agent": "pnpm --filter @so-memory/agent build",
+    "build:cc": "pnpm --filter @so-memory/claude-code build",
+    "build:proxy": "pnpm --filter @so-memory/proxy build",
+    "build:panel": "pnpm --filter @so-memory/panel build",
+    "bench": "pnpm --filter @so-memory/benchmark bench --",
+    "build": "pnpm -r build",
+    "test": "pnpm -r test",
+    "lint": "biome lint .",
+    "lint:fix": "biome lint . --write",
+    "format": "biome format . --write"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^2.4.11",
+    "@types/picomatch": "^4.0.3"
+  },
+  "packageManager": "pnpm@9.0.0"
+}

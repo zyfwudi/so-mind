@@ -1,0 +1,14 @@
+node_modules
+dist
+.DS_Store
+*.log
+.turbo
+coverage
+.env
+.env.local
+__pycache__
+*.pyc
+.venv
+packages/scheduler/*.db
+.pytest_cache
+*.egg-info

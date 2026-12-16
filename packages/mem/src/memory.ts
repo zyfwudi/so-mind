@@ -43,7 +43,11 @@ import {
   type RuleExpanderOptions,
   type LayerAwareRuleOptions,
   type MemoryRankerWeights,
-  // Screenshot gap: original lines 46–50, import names not photographed.
+  type MemoryStatsStore,
+  type RetrievedDocument,
+  type RetrievalExplain,
+  type Retriever,
+  type Route,
   type RouteRule,
   type ConfidenceRerankConfig,
 } from './rag/retriever/index.js';
@@ -89,7 +93,10 @@ export interface MemoryOptions<M extends Record<string, unknown> = Record<string
    */
   fts?: SearchIndex<DocumentInterface<M>>;
   /** Structured knowledge graph. Enables graph_fts + graph_expand routes. */
-  // Screenshot gap: original lines 96–99 are not visible.
+  graph?: GraphStore;
+  /** Curated lesson store. Enables the lesson route. */
+  lessons?: LessonStore;
+
   /** Parent-document / metadata sidecar. Provided if omitted. */
   docStore?: DocStore<M>;
   /**
@@ -123,7 +130,7 @@ export interface MemoryOptions<M extends Record<string, unknown> = Record<string
   fusion?: FusionOptions;
   /**
    * Damp graph expansion through entities that back many memories:
-   * score × 1/(1+p·(n−1)²) for an end node with n sources. Default 0 (off).
+   * score × 1/(1+p·(n-1)²) for an end node with n sources. Default 0 (off).
    */
   graphHubPenalty?: number;
   /**
@@ -156,7 +163,7 @@ export interface RememberInput<M extends Record<string, unknown> = Record<string
   indexOptions?: IndexOptions;
   /**
    * Per-call arm override, mirroring `RecallOptions.enable`. `vector: false`
-   * skips splitting + embedding and writes the parent FTS/doc stores only,
+   * skips splitting + embedding and writes the parent to FTS/doc stores only,
    * leaving any existing vector rows untouched. The upper layer uses it to
    * retry a write vectorless when the embedding backend is unreachable — the
    * same way recall already drops the vector route. Omit to keep the arm on.
@@ -302,7 +309,6 @@ export interface RecalledMemory<M extends Record<string, unknown> = Record<strin
   tokenCount: number;
   sourceDocIds: string[];
 }
-
 export class Memory<M extends Record<string, unknown> = Record<string, unknown>> {
   readonly vectorStore: VectorStore<M> | undefined;
   readonly embedder: Embedder | undefined;
@@ -545,8 +551,10 @@ export class Memory<M extends Record<string, unknown> = Record<string, unknown>>
         penaltyPerContradiction: cfg.penaltyPerContradiction,
         minTopicalOverlap: cfg.minTopicalOverlap,
         fetchK: chainLimit,
-        // Screenshot gap: original lines 554–557 are not visible.
-      }); // Reconstruction delimiter; original closing lines are not photographed.
+        k: chainLimit,
+        explain: options.explain,
+        name: 'memory-consistency',
+      });
     }
 
     if (this.reranker) {
@@ -591,11 +599,10 @@ export class Memory<M extends Record<string, unknown> = Record<string, unknown>>
       // No parent tag → the doc IS its own parent (non-splitter path).
       const parentId = parentTag ?? hit.doc.id ?? '';
       const isParent = parentId === hit.doc.id;
-      // Screenshot gap: original lines 602–603 (group winner condition) are not visible.
-      // The photographed statement below belongs inside that missing condition.
-      // Kept as an inactive fragment to avoid inventing an unconditional overwrite:
-      //   grouped.set(parentId, { hit, parentId, isParent });
-      // Original line 605 closes the unseen conditional.
+      const prev = grouped.get(parentId);
+      if (!prev || hit.score > prev.hit.score) {
+        grouped.set(parentId, { hit, parentId, isParent });
+      }
     }
     const winners = Array.from(grouped.values())
       .sort((a, b) => b.hit.score - a.hit.score)
@@ -638,9 +645,14 @@ export class Memory<M extends Record<string, unknown> = Record<string, unknown>>
       if (w.hit.explain) out.explain = w.hit.explain;
       return out;
     });
-  } // Reconstruction delimiter: original line 648 is not visible.
+  }
 
-  // Screenshot gap: original lines 649–653 (documentation) are not visible.
+  /**
+   * Direct hybrid search that returns the raw fused `HybridResult[]` — the
+   * same shape as `hybridSearch(streams, query)`. Useful when the caller
+   * wants to build their own downstream ranking on top of mem's streams
+   * without going through the default chain.
+   */
   async fuse(query: QueryInput, opts: RecallOptions = {}): Promise<HybridResult[]> {
     const q = normalizeQuery(query);
     const streams = this.enabledStreams(opts.enable, opts.weights);
@@ -659,9 +671,9 @@ export class Memory<M extends Record<string, unknown> = Record<string, unknown>>
     return rrfFuse(streamResults, { ...this.fusion, limit: opts.k ?? this.defaultK });
   }
 
-  // ------------------------------------------------------------------
+  // --------------------------------------------------------------------
   // Layered memory — drill-down
-  // ------------------------------------------------------------------
+  // --------------------------------------------------------------------
 
   /**
    * Follow `metadata.sourceIds` from a recalled memory to load lower-layer
@@ -716,8 +728,12 @@ export class Memory<M extends Record<string, unknown> = Record<string, unknown>>
       });
       frontier = next;
     }
-    // Screenshot gap: original lines 731–735 not visible; return not reconstructed.
+    return out;
   }
+
+  // --------------------------------------------------------------------
+  // Delete / lifecycle
+  // --------------------------------------------------------------------
 
   async forget(ids: string[]): Promise<void> {
     if (ids.length === 0) return;
@@ -747,9 +763,9 @@ export class Memory<M extends Record<string, unknown> = Record<string, unknown>>
     if (this.fts) await this.fts.close();
   }
 
-  // ------------------------------------------------------------------
+  // --------------------------------------------------------------------
   // Internals — the router lives here so `recall` reads top-down.
-  // ------------------------------------------------------------------
+  // --------------------------------------------------------------------
 
   private buildRouter(args: {
     enable: RecallOptions['enable'];
@@ -1158,7 +1174,7 @@ async function seedStats(
   id: string,
   seed: { createdAt: number; salience?: number },
 ): Promise<void> {
-  // InMemory / Sqlite stores have a sync `seed()`; Postgres an async one —
+  // InMemory / Sqlite stores have a sync `.seed()`, Postgres an async one —
   // best-effort duck-type, awaited so a remote seed cannot race the next read.
   const anyStats = stats as unknown as {
     seed?: (id: string, s: { createdAt: number; salience?: number }) => void | Promise<void>;

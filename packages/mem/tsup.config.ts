@@ -1,7 +1,7 @@
 import { defineConfig } from 'tsup';
 
-// shared/sqlite-driver.ts calls createRequire(__filename). Shim __filename only
-// in ESM; CJS provides it natively.
+// shared/sqlite-driver.ts calls createRequire(__filename); ESM output has no
+// __filename, so shim it in ESM only — CJS has it natively and redeclaring throws.
 const ESM_FILENAME_SHIM =
   "import{fileURLToPath as __soFileURLToPath}from'node:url';" +
   'const __filename=__soFileURLToPath(import.meta.url);';

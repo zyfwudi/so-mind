@@ -188,7 +188,7 @@ export async function openMemoryStore(opts: MemoryStoreOptions): Promise<MemoryS
     coldDbInUse = true;
   }
 
-  // ─── Graph (cold) ──────────────────────────────────────────────────────────
+  // --- Graph (cold) --------------------------------------------------------
   let graph: GraphStore | undefined;
   if (opts.graph) {
     graph = opts.graph;
@@ -197,7 +197,7 @@ export async function openMemoryStore(opts: MemoryStoreOptions): Promise<MemoryS
     coldDbInUse = true;
   }
 
-  // ─── FTS (cold) ────────────────────────────────────────────────────────────
+  // --- FTS (cold) ----------------------------------------------------------
   let fts: SearchIndex<DocumentInterface<Meta>> | undefined;
   if (opts.fts) {
     fts = opts.fts;
@@ -210,7 +210,7 @@ export async function openMemoryStore(opts: MemoryStoreOptions): Promise<MemoryS
     coldDbInUse = true;
   }
 
-  // ─── Record manager (cold) ─────────────────────────────────────────────────
+  // --- Record manager (cold) ----------------------------------------------
   let recordManager: RecordManager | undefined;
   if (enable.recordManager !== false) {
     recordManager = new SqliteRecordManager({
@@ -220,7 +220,7 @@ export async function openMemoryStore(opts: MemoryStoreOptions): Promise<MemoryS
     coldDbInUse = true;
   }
 
-  // ─── Stats (cold) ──────────────────────────────────────────────────────────
+  // --- Stats (cold) --------------------------------------------------------
   let stats: MemoryStatsStore;
   if (enable.stats !== false) {
     stats = new SqliteMemoryStatsStore({ dbPath: coldDbPath, namespace: STORAGE.statsNamespace });
@@ -241,7 +241,7 @@ export async function openMemoryStore(opts: MemoryStoreOptions): Promise<MemoryS
     docStore = new InMemoryDocStore<Meta>();
   }
 
-  // ─── Audit (hot) ──────────────────────────────────────────────────────────
+  // --- Audit (hot) ---------------------------------------------------------
   let hotDbPath: string | undefined;
   if (opts.audit) {
     hotDbPath = pathFor(opts.dir, opts.hotDbPath, STORAGE.hotDbFile);

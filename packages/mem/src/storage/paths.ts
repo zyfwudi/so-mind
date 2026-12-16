@@ -11,8 +11,8 @@ import { STORAGE } from './schema.js';
  * env-aware `resolveStorePath` (which layers `SO_MEMORY_DIR` / homedir on top).
  *
  *   resolveDbPath({ dbPath: '/data/x.db' })          // → /data/x.db
- *   resolveDbPath({ dir: '/data/mem' })             // → /data/mem/memory.db
- *   resolveDbPath({ dir: '/data/mem', file: 'v.db' }) // → /data/mem/v.db
+ *   resolveDbPath({ dir: '/data/mem' })              // → /data/mem/memory.db
+ *   resolveDbPath({ dir: '/data/mem', file: 'v.db' })// → /data/mem/v.db
  */
 export interface ResolveDbPathOptions {
   /** Explicit file path — highest precedence. */

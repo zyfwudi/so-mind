@@ -8,11 +8,11 @@
  *
  * These names determine the physical table prefixes inside the shared
  * `memory.db`:
- *   vectorCollection 'main'    → vec_main / vec_main_meta / vec_main_catalog
- *   ftsIndexName      'main'    → main_docs / main_fts / main_meta / main_terms
- *   recordNamespace   'default' → rag_records_default
- *   statsNamespace    'default' → mem_stats_default
- *   docCollection     'main'    → docs_main
+ *   vectorCollection 'main'  → vec_main / vec_main_meta / vec_main_catalog
+ *   ftsIndexName     'main'  → main_docs / main_fts / main_meta / main_terms
+ *   recordNamespace  'default' → rag_records_default
+ *   statsNamespace   'default' → mem_stats_default
+ *   docCollection    'main'    → docs_main
  * The graph store uses fixed `graph_*` tables (no namespace parameter).
  *
  * Because they map to distinct prefixes, all of these coexist in one SQLite

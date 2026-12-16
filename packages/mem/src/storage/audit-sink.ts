@@ -25,13 +25,13 @@ export function createSqliteAuditSink(opts: SqliteAuditSinkOptions): SqliteAudit
 
   db.exec(
     `CREATE TABLE IF NOT EXISTS ${table}(
-      seq INTEGER PRIMARY KEY AUTOINCREMENT,
-      operation TEXT NOT NULL,
-      entity_id TEXT NOT NULL,
-      timestamp TEXT NOT NULL,
-      actor TEXT NOT NULL,
-      details TEXT
-    )`,
+       seq INTEGER PRIMARY KEY AUTOINCREMENT,
+       operation TEXT NOT NULL,
+       entity_id TEXT NOT NULL,
+       timestamp TEXT NOT NULL,
+       actor TEXT NOT NULL,
+       details TEXT
+     )`,
   );
 
   const insert = db.prepare(

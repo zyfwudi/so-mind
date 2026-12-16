@@ -65,7 +65,7 @@ export class SqliteStore<T extends Deletable> implements Store<T> {
     }
     // json_extract path is a bound literal, not interpolated SQL grammar, but
     // guard its shape anyway since it reaches DDL text via the column def.
-    if (!/^\$[A-Za-z0-9_.$\[\]]*$/.test(jsonPath)) {
+    if (!/^\$[A-Za-z0-9_.$[\]]*$/.test(jsonPath)) {
       throw new Error(`SqliteStore.ensureGeneratedIndex: invalid json path '${jsonPath}'`);
     }
     const idx = `idx_${this.collection}_${col}`;
@@ -92,7 +92,7 @@ export class SqliteStore<T extends Deletable> implements Store<T> {
   }
 
   async listByJsonArrayContains(jsonPath: string, values: string[]): Promise<T[]> {
-    if (!/^\$[A-Za-z0-9_.$\[\]]*$/.test(jsonPath)) {
+    if (!/^\$[A-Za-z0-9_.$[\]]*$/.test(jsonPath)) {
       throw new Error(`SqliteStore.listByJsonArrayContains: invalid json path '${jsonPath}'`);
     }
     const found = new Map<string, T>();

@@ -62,7 +62,7 @@ function buildTermExpr(
     if (tokens.length === 0) return null;
     const parts = tokens.map((t, idx) => {
       const isLast = idx === tokens.length - 1;
-      return isLast ? `${escapeFtsToken(t.text)}*` : escapeFtsToken(t.text);
+      return isLast ? `${escapeFtsToken(t.text)} *` : escapeFtsToken(t.text);
     });
     return parts.length === 1 ? parts[0] : `(${parts.join(' AND ')})`;
   }

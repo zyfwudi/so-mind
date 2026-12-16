@@ -1,5 +1,5 @@
 /**
- * Bump whenever `DEFAULT_STOPWORDS` changes. FTS indexes persist a
+ * Bump whenever `DEFAULT_STOPWORDS` changes: FTS indexes persist it in their
  * tokenizer fingerprint and re-tokenize stored docs on mismatch.
  */
 export const DEFAULT_STOPWORDS_VERSION = 2;

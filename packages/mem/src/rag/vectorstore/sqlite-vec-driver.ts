@@ -15,7 +15,6 @@ interface NativeBetter {
   loadExtension?: (path: string) => unknown;
   enableLoadExtension?: (flag: boolean) => unknown;
 }
-
 interface NativeNodeSqlite {
   loadExtension?: (path: string) => unknown;
   enableLoadExtension?: (flag: boolean) => unknown;
@@ -26,10 +25,10 @@ interface NativeNodeSqlite {
  * `status` flag so callers can degrade gracefully without try/catch noise.
  *
  * Three things can fail:
- * 1. The `sqlite-vec` npm package isn't installed (optional peer).
- * 2. The driver doesn't expose `enableLoadExtension` (Node 22's node:sqlite
- *    requires the `--experimental-sqlite` flag to expose it on some builds).
- * 3. The extension binary is unavailable for the host platform.
+ *  1. The `sqlite-vec` npm package isn't installed (optional peer).
+ *  2. The driver doesn't expose `enableLoadExtension` (Node 22's node:sqlite
+ *     requires the `--experimental-sqlite` flag to expose it on some builds).
+ *  3. The extension binary is unavailable for the host platform.
  *
  * In each case we return 'unavailable' with a short reason; the caller flips
  * to a BLOB-based fallback schema.

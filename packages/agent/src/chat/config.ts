@@ -1,6 +1,8 @@
 import {
   CHAT_ENV,
   CHAT_MODEL_ENV,
+  CHAT_PROXY_PATH_ENV,
+  GATEWAY_PATH_ENV,
   EMBED_BASE_URL_ENV,
   EMBED_TOKEN_ENV,
   withProfile,
@@ -76,9 +78,13 @@ export function resolveChat(
   if (!s.enabled) return undefined;
   const token = env[EMBED_TOKEN_ENV];
   const baseUrl = env[EMBED_BASE_URL_ENV];
+  const path = env[GATEWAY_PATH_ENV]?.trim();
+  const proxyPath = env[CHAT_PROXY_PATH_ENV]?.trim();
   return new GatewayChatModel({
     ...(token ? { token } : {}),
     ...(baseUrl ? { baseUrl } : {}),
+    ...(path ? { path } : {}),
+    ...(proxyPath ? { proxyPath } : {}),
     model: s.model,
     maxTokens: s.maxTokens,
     ...(log ? { log } : {}),

@@ -4,6 +4,8 @@ import {
   EMBED_BASE_URL_ENV,
   EMBED_DIMENSIONS_ENV,
   EMBED_MODEL_ENV,
+  EMBED_PROXY_PATH_ENV,
+  GATEWAY_PATH_ENV,
   EMBED_TIMEOUT_MS_ENV,
   EMBED_TOKEN_ENV,
   withProfile,
@@ -111,8 +113,9 @@ export function resolveGatewayEmbedder(
   const base = new GatewayEmbedder({
     ...(token ? { token } : {}),
     baseUrl: config.baseUrl ?? env[EMBED_BASE_URL_ENV] ?? GATEWAY_DEFAULTS.baseUrl,
-    path: config.path ?? GATEWAY_DEFAULTS.path,
-    mcpProxyPath: config.mcpProxyPath ?? GATEWAY_DEFAULTS.mcpProxyPath,
+    path: config.path ?? (env[GATEWAY_PATH_ENV]?.trim() || GATEWAY_DEFAULTS.path),
+    mcpProxyPath:
+      config.mcpProxyPath ?? (env[EMBED_PROXY_PATH_ENV]?.trim() || GATEWAY_DEFAULTS.mcpProxyPath),
     model: config.model ?? env[EMBED_MODEL_ENV] ?? GATEWAY_DEFAULTS.model,
     dimensions:
       config.dimensions ??

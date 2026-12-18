@@ -55,6 +55,12 @@ export const EMBEDDER_ENV = 'SO_MEMORY_EMBEDDER' as const;
 export const EMBED_TOKEN_ENV = 'SO_MEMORY_EMBED_TOKEN' as const;
 /** Gateway (relay) origin override, e.g. `http://127.0.0.1:30001`. */
 export const EMBED_BASE_URL_ENV = 'SO_MEMORY_EMBED_BASE_URL' as const;
+/** Shared relay HTTP path; default /rest. Downstream paths are configured separately. */
+export const GATEWAY_PATH_ENV = 'SO_MEMORY_GATEWAY_PATH' as const;
+/** Downstream routes the relay receives in mcp-proxy-path. Defaults use neutral /v1 routes. */
+export const EMBED_PROXY_PATH_ENV = 'SO_MEMORY_EMBED_PROXY_PATH' as const;
+export const CHAT_PROXY_PATH_ENV = 'SO_MEMORY_CHAT_PROXY_PATH' as const;
+export const RERANK_PROXY_PATH_ENV = 'SO_MEMORY_RERANK_PROXY_PATH' as const;
 /** Gateway model id override, e.g. `azure-text-embedding-3-large`. */
 export const EMBED_MODEL_ENV = 'SO_MEMORY_EMBED_MODEL' as const;
 /** Gateway output dimensionality override; must be a positive integer. */

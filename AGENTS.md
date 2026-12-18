@@ -9,8 +9,8 @@ so-memory is a model-independent memory kernel plus an agent-facing memory facad
 - Treat code as the source of truth. Do not implement a roadmap item, invent an API, or report a feature as shipped merely because it appears in a design.
 - `packages/mem` owns storage, indexing, retrieval, graph, fusion, scoring, forgetting, provenance and primitive memory types. It must not depend on `@so-memory/agent`, orchestration, identities/role policy, a specific model gateway, or an LLM prompt.
 - `packages/agent` owns identity, authorization, session capture, model-assisted distillation, profiles, lessons, knowledge ingestion, source scoping, context assembly and integration adapters.
-- An eventual scheduler is a consumer of the facade, not a privileged second memory engine. It must not query memory tables directly or invent another ACL evaluator.
-- The other package directories currently contain placeholders. Do not assume a complete UI, scheduler, proxy, benchmark suite, or Claude Code package exists. Hook adapters and the local playground HTTP service do exist in the agent package.
+- The local Python scheduler is a consumer of the facade, not a privileged second memory engine. It must not query memory tables directly or invent another ACL evaluator.
+- The scheduler contains a local prototype; the remaining package directories currently contain placeholders. Do not assume a complete UI, scheduler, proxy, benchmark suite, or Claude Code package exists. Hook adapters and the local playground HTTP service do exist in the agent package.
 
 ## 2. Locate the code before changing it
 
@@ -26,6 +26,8 @@ so-memory is a model-independent memory kernel plus an agent-facing memory facad
 | Source selection and context | `packages/agent/src/agent-memory/source-scope.ts`, `assemble-context.ts`, `render-injection.ts`, `unified.ts` |
 | Model configuration | `packages/agent/src/gateway/config.ts`, `env.ts`; lane-specific `chat/`, `embedding/`, `rerank/` |
 | Knowledge and integration | `packages/agent/src/knowledge/`, `hooks/`, `playground/` |
+| Scheduler API, state and task planning | `packages/scheduler/src/so_sched/api.py`, `service.py`, `store.py`, `states.py`, `plan.py`, `planner.py` |
+| Context pull, matching and dispatch | `packages/scheduler/src/so_sched/memory_client.py`, `pull.py`, `recommender.py`, `dispatch.py`, `runner.py` |
 
 Paths in a package-scoped row are relative to that package's `src/`. Inspect exported signatures, storage schemas, and actual call sites before editing.
 
@@ -56,13 +58,13 @@ Paths in a package-scoped row are relative to that package's `src/`. Inspect exp
 
 ## 6. Build, test, and review
 
-- Use Node >=22.5 for the repository (kernel requirement), pnpm 9, and build `@so-memory/mem` before `@so-memory/agent`.
+- Use Python >=3.10 for scheduler; check with `PYTHONPATH=src python3 -m so_sched.cli --help` from its package. Use Node >=22.5 for the TypeScript kernel, pnpm 9, and build `@so-memory/mem` before `@so-memory/agent`.
 - The current development snapshot does not track a workspace manifest or original regression tests. For local workspace builds, follow the [README quickstart](README.md#quickstart); if the manifest has since been added, use it. Do not claim full monorepo or regression-suite success while packages/tests are absent.
 - Run package `build` and `typecheck` for affected packages; run real test suites when present. Use isolated temp DBs, public entry points, fake fetch or loopback in tests. Do not use real credentials, live production gateways or the user's personal memory store for tests.
 - For ACL changes, test owner/non-owner, private/team/task/restricted, missing IDs, session narrowing, prefilter superset and final filtering. For storage changes, test rollback, replay, close/reopen, and deletion. For gateway changes, test config precedence, disabled lanes and failure/degradation.
 - Before proposing a commit, inspect the actual diff, scan for credentials and internal identifiers, and report build/test results precisely. Limit the changes to the requested scope; no generated builds, screenshots, logs, databases or raw memory should be committed.
 - If a requirement cannot be verified, identify the exact missing dependency, data, or test. Do not fabricate results. Update README status when a public capability actually changes.
 
-## 7. Future workflow contracts
+## 7. Scheduler and future distributed workflow contracts
 
-When implementing orchestration (not part of the populated packages in this snapshot), preserve the separation between a reusable context recipe, its task-specific snapshot, a permission-checked pull, and an execution attempt. A task plan does not confer visibility. Resolve authorization at pull time; validate state transitions deterministically, retain reasons, use explicit human consent, and treat lease expiry as uncertainty rather than proof an executor has stopped. Enforce write concurrency at the execution boundary. Do not equate a model recommendation with authorization or a successful dispatch.
+When evolving the local scheduler or implementing distributed orchestration, preserve the separation between a reusable context recipe, its task-specific snapshot, a permission-checked pull, and an execution attempt. A task plan does not confer visibility. Resolve authorization at pull time; validate state transitions deterministically, retain reasons, use explicit human consent, and treat lease expiry as uncertainty rather than proof an executor has stopped. Enforce write concurrency at the execution boundary. Do not equate a model recommendation with authorization or a successful dispatch.

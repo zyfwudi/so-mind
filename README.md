@@ -43,7 +43,7 @@ flowchart TD
     R --> H["Weighted RRF / Ranking"]
     M --> V[("SQLite / PostgreSQL")]
     M --> K["Layered Memory / Knowledge / Forget"]
-    O["Scheduler · roadmap"] -. "Task / context contract" .-> B
+    O["Scheduler · local prototype"] -. "Task / context contract" .-> B
 
     classDef brain fill:#141d36,stroke:#6489ff,color:#eef4ff,stroke-width:3px
     classDef core fill:#113d3a,stroke:#4ed1b7,color:#eefbf8
@@ -53,7 +53,7 @@ flowchart TD
     class O,D,C,A future
 ```
 
-> 虚线与外部执行者表示接入愿景，不代表分布式调度链路已经完成。本分支的可运行核心是 `@so-memory/mem` 和 `@so-memory/agent`。
+> 虚线与外部执行者表示接入愿景，不代表分布式调度链路已经完成。本分支的核心是 `@so-memory/mem`、`@so-memory/agent` 与 Python scheduler 本地原型。
 
 ### 01 · Cognition / 认知
 
@@ -143,7 +143,7 @@ flowchart LR
     class A,B,C,D,E road
 ```
 
-记忆配方与执行者解耦；任务保留配置快照，在执行者获得上下文时重新判定访问权限。未来的调度服务应当消费这套接口，不直接访问记忆数据库。授权缺口由所有者批准，任务状态与执行尝试由规则校验并保留原因。这部分是**演进方向**，不作为当前 SDK 的已交付承诺。
+记忆配方与执行者解耦；任务保留配置快照，在执行者获得上下文时重新判定访问权限。未来的调度服务应当消费这套接口，不直接访问记忆数据库。授权缺口由所有者批准，任务状态与执行尝试由规则校验并保留原因。Python scheduler 已有本地原型，包含任务、记忆来源配置、建议、授权请求与 dispatch 生命周期；完整分布式执行与生产级授权仍是**演进方向**。
 
 | 目标 | 设计选择 |
 | --- | --- |
@@ -155,7 +155,7 @@ flowchart LR
 
 ## Quickstart
 
-> 当前工作分支是开发快照。已恢复两套 TypeScript 包；完整工作区清单、其余包及原始自动化测试仍待补齐。以下命令以本地源码构建为例。
+> 当前工作分支是开发快照。已恢复两套 TypeScript 包与 Python scheduler；完整工作区清单、其余包及原始自动化测试仍待补齐。以下命令以本地源码构建为例。
 
 环境：Node **22.5+**、pnpm **9**。
 
@@ -250,6 +250,17 @@ curl http://127.0.0.1:8787/api/playground/status
 
 仅在 loopback 上进行本地开发。没有 token 的本地 API 不具备认证；绑定其他地址要求独立的访问凭证，不能以此代替生产多租户授权。
 
+### Scheduler CLI
+
+Python **3.10+**，核心只依赖标准库。可直接检查入口：
+
+```bash
+cd packages/scheduler
+PYTHONPATH=src python3 -m so_sched.cli --help
+```
+
+调度器默认本地模式；模型网关复用前面的 `SO_MEMORY_GATEWAY_BASE_URL`、`SO_MEMORY_GATEWAY_TOKEN`、`SO_MEMORY_GATEWAY_PATH` 与 `SO_MEMORY_CHAT_PROXY_PATH`。使用 `SO_SCHED_LLM=gateway` 显式启用模型，`SO_SCHED_LLM_MODEL` 可覆盖共享 chat model。不要把调度器服务凭证交给执行器。
+
 ## Status
 
 | 模块 | 状态 | 内容 |
@@ -258,9 +269,9 @@ curl http://127.0.0.1:8787/api/playground/status
 | `@so-memory/agent` | 🟢 源码与构建可用 | AgentMemory、ACL、模型蒸馏、知识、上下文装填、Hook 适配、Playground API |
 | `packages/claude-code` / `proxy` | ⚪ 待补齐 | 执行端与服务接入 |
 | `packages/panel` / `benchmark` | ⚪ 待补齐 | 交互界面、系统评测 |
-| `packages/scheduler` | ⚪ 待补齐 | 记忆配方、任务 DAG、授权请求、负责人匹配、执行生命周期 |
+| `packages/scheduler` | 🟡 本地原型 | Python CLI / HTTP API、任务 DAG、授权请求、记忆匹配、dispatch 状态与租约 |
 
-两套核心包的 ESM/CJS/类型声明构建及类型检查已通过，并做过局部 SQLite 和模拟网关检查。当前分支尚无完整原始回归套件，未宣称通过生产级多租户、真实网关、完整工作区或端到端调度验证。
+两套 TypeScript 核心包的 ESM/CJS/类型声明构建及类型检查已通过。Python scheduler 已通过 CLI、临时 SQLite、模拟网关、模拟执行器、上下文预算和本地 HTTP 鉴权检查。当前分支尚无完整原始回归套件，未宣称通过生产级多租户、真实网关、完整工作区或端到端调度验证。
 
 ## Contributing
 

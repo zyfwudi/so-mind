@@ -69,7 +69,7 @@ export function parseExpandMarkers(text: string): ExpandRequest[] {
 }
 
 /** Heading for the injected expansion block, so the model sees where the bodies came from. */
-export const EXPANDED_HEADING = '## Expanded memory (so-memory)';
+export const EXPANDED_HEADING = '## Expanded memory (so-mind)';
 
 /**
  * Render resolved expansions into an injection block. Each group is the full

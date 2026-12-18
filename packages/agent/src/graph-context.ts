@@ -5,7 +5,7 @@ import {
   differentialState,
   expandQuery,
   temporalQuery,
-} from '@so-memory/mem';
+} from '@so-mind/mem';
 import type { AssembleExtras } from './assemble-context.js';
 
 /**

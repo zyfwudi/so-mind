@@ -30,7 +30,7 @@ import {
   readSourceIds,
   readTrack,
   diversifyBySource,
-} from '@so-memory/mem';
+} from '@so-mind/mem';
 import {
   type HydrateFullOptions,
   type UnifiedMemory,

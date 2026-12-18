@@ -56,7 +56,7 @@ export class EmbeddingError extends Error {
  * are injected as `request`/`parse` rather than hardcoded here — that keeps the
  * kernel free of any specific provider while still giving every provider the
  * same abort, timeout and error-shaping behaviour. Concrete providers live in
- * `@so-memory/agent`'s `src/embedding/`.
+ * `@so-mind/agent`'s `src/embedding/`.
  *
  * Fields are TS-`private` rather than `#private` on purpose: `withBatching` /
  * `withInputCleaning` wrap via `Object.create(provider)`, through which `#`

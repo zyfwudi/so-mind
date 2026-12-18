@@ -7,17 +7,25 @@ set -m # each job gets its own process group so the whole tree can be killed
 
 cd "$(dirname "$0")/.."
 
-# Without an explicit dir the agent uses $SO_MEMORY_DIR or ~/.so-memory, the same store
-# the hooks and proxy write to. Set SO_MEMORY_STORE_DIR to point at a separate one.
+# Without an explicit dir the agent uses $SO_MIND_DIR or ~/.so-mind, the same store
+# the hooks and proxy write to. Set SO_MIND_STORE_DIR to point at a separate one.
+# Existing deployments may still name the original environment variables/store.
+default_store="$HOME/.so-mind"
+if [ ! -e "$default_store" ] && [ -e "$HOME/.so-memory" ]; then
+  default_store="$HOME/.so-memory"
+fi
+SO_MIND_STORE_DIR="${SO_MIND_STORE_DIR-${SO_MEMORY_STORE_DIR:-}}"
+SO_MIND_DIR="${SO_MIND_DIR-${SO_MEMORY_DIR:-$default_store}}"
+export SO_MIND_DIR
 store_args=()
-if [ -n "${SO_MEMORY_STORE_DIR:-}" ]; then
-  store_args=(--store-dir "$SO_MEMORY_STORE_DIR")
+if [ -n "${SO_MIND_STORE_DIR:-}" ]; then
+  store_args=(--store-dir "$SO_MIND_STORE_DIR")
 fi
 
 # The scheduler needs an acting user. Default to the store's owner (the same identity the
 # agent's ACL knows) so the panel's Todo page works without setup; SO_SCHED_USER wins.
 if [ -z "${SO_SCHED_USER:-}" ]; then
-  identity="${SO_MEMORY_STORE_DIR:-${SO_MEMORY_DIR:-$HOME/.so-memory}}/identity.json"
+  identity="${SO_MIND_STORE_DIR:-${SO_MIND_DIR:-$default_store}}/identity.json"
   if [ -f "$identity" ]; then
     SO_SCHED_USER=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1])).get("userId",""))' "$identity" 2>/dev/null || true)
     export SO_SCHED_USER

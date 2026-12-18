@@ -54,7 +54,7 @@ export interface AdaptiveWeightOptions {
   /**
    * Bounds for the gap factor. A steep score cliff pushes toward `gapMax`,
    * a flat distribution toward `gapMin`. Calibrated by the offline fusion
-   * weight sweep (`so-memory-bench --fusion-sweep`).
+   * weight sweep (`so-mind-bench --fusion-sweep`).
    */
   gapMin?: number;
   gapMax?: number;

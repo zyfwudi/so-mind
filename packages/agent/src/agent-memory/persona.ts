@@ -13,7 +13,7 @@ import {
   type MemoryLayer,
   readSourceIds,
   recordAudit,
-} from '@so-memory/mem';
+} from '@so-mind/mem';
 import {
   type PersonaScope,
   HISTORY_METADATA_KEY,

@@ -20,7 +20,7 @@ export const CHAT_DEFAULT_MAX_TOKENS = 4096;
 /** LLM calls are slower than embeddings; 60s is "slow but alive". */
 export const CHAT_DEFAULT_TIMEOUT_MS = 60_000;
 /** Names this caller in the gateway's usage accounting. */
-export const CHAT_DEFAULT_SUBSOURCE = 'so-memory';
+export const CHAT_DEFAULT_SUBSOURCE = 'so-mind';
 const MSG_MAX_CHARS = 200;
 
 export interface GatewayChatModelOptions {

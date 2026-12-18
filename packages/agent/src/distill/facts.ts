@@ -1,4 +1,4 @@
-import { type DocumentInterface, TurnAwareSplitter, approxTokenLength } from '@so-memory/mem';
+import { type DocumentInterface, TurnAwareSplitter, approxTokenLength } from '@so-mind/mem';
 import { CHAT_TASK_MAX_TOKENS } from '../chat/settings.js';
 import { ChatTruncatedError, type ChatModel } from '../chat/types.js';
 import type {

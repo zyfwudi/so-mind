@@ -1,5 +1,5 @@
 import { AgentMemoryCore } from './core.js';
-import { type DocumentInterface, readTrack } from '@so-memory/mem';
+import { type DocumentInterface, readTrack } from '@so-mind/mem';
 import { hydrateShallow } from '../unified.js';
 import {
   type ReconcileVersionsOutcome,

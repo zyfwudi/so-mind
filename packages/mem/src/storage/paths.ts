@@ -8,7 +8,7 @@ import { STORAGE } from './schema.js';
  *
  * This is deliberately kept free of `process.env` / `process.cwd()` so it can
  * be reused by both the kernel's single-store factories and the agent's
- * env-aware `resolveStorePath` (which layers `SO_MEMORY_DIR` / homedir on top).
+ * env-aware `resolveStorePath` (which layers `SO_MIND_DIR` / homedir on top).
  *
  *   resolveDbPath({ dbPath: '/data/x.db' })          // → /data/x.db
  *   resolveDbPath({ dir: '/data/mem' })              // → /data/mem/memory.db

@@ -1,4 +1,4 @@
-import type { MemoryLayer } from '@so-memory/mem';
+import type { MemoryLayer } from '@so-mind/mem';
 import { sectionHeadingPath, sectionRef } from '../knowledge/sections.js';
 import { ORIGIN_WORKSPACES_METADATA_KEY } from '../layered-meta.js';
 import {

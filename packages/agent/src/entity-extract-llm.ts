@@ -4,7 +4,7 @@ import {
   type GraphNodeType,
   type NodeUpsertInput,
   nodeIdFor,
-} from '@so-memory/mem';
+} from '@so-mind/mem';
 import type { EntityExtractor } from './agent-memory.js';
 import { CHAT_TASK_MAX_TOKENS } from './chat/settings.js';
 import { parseJsonObject } from './distill/json.js';

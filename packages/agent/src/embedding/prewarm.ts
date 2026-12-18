@@ -1,4 +1,4 @@
-import type { Embedder } from '@so-memory/mem';
+import type { Embedder } from '@so-mind/mem';
 
 /**
  * An embedder that can embed a whole batch up front and serve later

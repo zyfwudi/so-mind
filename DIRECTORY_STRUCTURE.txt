@@ -1,6 +1,6 @@
-so-memory monorepo 目录说明
+so-mind monorepo 目录说明
 
-so-memory/
+so-mind/
 ├── packages/                       Node / TypeScript 工作区
 │   ├── agent/
 │   │   ├── src/
@@ -38,9 +38,9 @@ so-memory/
 │       └── test/
 ├── python/                         新增：Python 工作区预留
 │   └── packages/
-│       └── so-memory/              首个 Python 包预留
+│       └── so-mind/              首个 Python 包预留
 │           ├── src/
-│           │   └── so_memory/
+│           │   └── so_mind/
 │           └── tests/
 ├── docs/                           截图中已有的文档目录
 ├── scripts/                        新增：跨语言开发脚本预留
@@ -55,7 +55,7 @@ so-memory/
 - packages 下的包名、mem/src 下的模块目录及 mem/test 来自截图目录树。
 - 其他 Node 包的 src/test 子目录是本次预留结构，尚无截图源码。
 - python、scripts、顶层 tests 是本次扩充，不声称来自原项目。
-- Python 使用 src 布局；目录名 so-memory 与导入目录 so_memory 区分。
+- Python 使用 src 布局；目录名 so-mind 与导入目录 so_mind 区分。
 - 空目录使用 .gitkeep 占位，便于后续纳入版本控制。
 - 不创建 node_modules、dist 等依赖或构建输出目录。
 - 尚未选择 Node/Python 包管理器或添加 workspace、构建、依赖配置。

@@ -1,4 +1,4 @@
-import { approxTokenLength } from '@so-memory/mem';
+import { approxTokenLength } from '@so-mind/mem';
 import type { UnifiedMemory } from './unified.js';
 
 /**

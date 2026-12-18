@@ -2,7 +2,7 @@ import { readdir, readFile, stat } from 'node:fs/promises';
 import type { Dirent } from 'node:fs';
 import { extname, join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import type { Asset, Modality } from '@so-memory/mem';
+import type { Asset, Modality } from '@so-mind/mem';
 
 /**
  * KnowledgeSource — a protocol-agnostic producer of `Asset`s for the knowledge

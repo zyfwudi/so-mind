@@ -17,7 +17,7 @@ import {
   graphDecaySweep,
   persistRetention,
   recordAudit,
-} from '@so-memory/mem';
+} from '@so-mind/mem';
 
 /**
  * Hard-forget orchestration facade (§4.5, step 9). Composes the kernel's

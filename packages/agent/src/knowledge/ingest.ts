@@ -5,7 +5,7 @@ import {
   sha256Fingerprint,
   type Asset,
   type TextSplitter,
-} from '@so-memory/mem';
+} from '@so-mind/mem';
 import type { IngestMultiVectorResult, SubDocGenerator } from '../retrieval.js';
 import type { CaptureAssetResult, KnowledgeAcl } from '../capture.js';
 import { SUMMARY_METADATA_KEY } from '../assemble-context.js';

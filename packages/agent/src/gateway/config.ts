@@ -1,4 +1,4 @@
-import type { CleanTextOptions } from '@so-memory/mem';
+import type { CleanTextOptions } from '@so-mind/mem';
 import {
   CHAT_ENV, CHAT_MODEL_ENV, CHAT_PROXY_PATH_ENV, CHAT_TIMEOUT_MS_ENV,
   EMBEDDER_ENV, EMBED_BASE_URL_ENV, EMBED_DIMENSIONS_ENV, EMBED_MODEL_ENV,

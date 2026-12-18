@@ -1,8 +1,8 @@
 import { timingSafeEqual } from 'node:crypto';
 import { type IncomingMessage, type Server, type ServerResponse, createServer } from 'node:http';
-import type { MemoryTrack } from '@so-memory/mem';
+import type { MemoryTrack } from '@so-mind/mem';
 import { PlaygroundError } from './playground.js';
-import type { MemoryLayer } from '@so-memory/mem';
+import type { MemoryLayer } from '@so-mind/mem';
 import { normalizeSharing } from '../acl.js';
 import { parseSources } from '../agent-memory/source-scope.js';
 import {
@@ -135,7 +135,7 @@ export function createPlaygroundServer(opts: PlaygroundServerOptions): Server {
       if (!origins.has(origin)) return send(res, 403, { error: 'origin not allowed' });
       res.setHeader('access-control-allow-origin', origin);
       res.setHeader('vary', 'origin');
-      res.setHeader('access-control-allow-headers', 'content-type, authorization, x-so-memory-as');
+      res.setHeader('access-control-allow-headers', 'content-type, authorization, x-so-mind-as, x-so-memory-as');
       res.setHeader('access-control-allow-methods', 'GET, POST, PUT, PATCH, DELETE, OPTIONS');
     }
     if (req.method === 'OPTIONS') {
@@ -211,7 +211,7 @@ export function createPlaygroundServer(opts: PlaygroundServerOptions): Server {
       }
       if (opts.storeDir && route === 'PUT /api/settings/injection') {
         // A previewed agent is read-only by construction; settings are the panel's own.
-        if (headerValue(req, 'x-so-memory-as') !== undefined) {
+        if (viewerHeader(req) !== undefined) {
           return send(res, 403, { error: 'viewing as another agent is read-only' });
         }
         const body = asObject(await readJson(req));
@@ -242,7 +242,7 @@ export function createPlaygroundServer(opts: PlaygroundServerOptions): Server {
         // Viewing as another agent is read-only by construction: the facade has no
         // write methods, and a write request that names a viewer is refused outright
         // so a stale tab can never write while the banner says "viewing as".
-        const viewAs = headerValue(req, 'x-so-memory-as');
+        const viewAs = viewerHeader(req);
         if (viewAs !== undefined && req.method !== 'GET') {
           return send(res, 403, { error: 'viewing as another agent is read-only' });
         }
@@ -486,6 +486,16 @@ function chatSettingsView(storeDir: string, chat?: GatewayChatConfig) {
 }
 
 /** A single-valued request header, trimmed; empty counts as absent. */
+/** Both headers carry the same read-only preview restriction during migration. */
+function viewerHeader(req: IncomingMessage): string | undefined {
+  const current = headerValue(req, 'x-so-mind-as');
+  const legacy = headerValue(req, 'x-so-memory-as');
+  if (current !== undefined && legacy !== undefined && current !== legacy) {
+    throw new BadRequest('conflicting viewer headers');
+  }
+  return current ?? legacy;
+}
+
 function headerValue(req: IncomingMessage, name: string): string | undefined {
   const v = req.headers[name];
   const one = Array.isArray(v) ? v[0] : v;

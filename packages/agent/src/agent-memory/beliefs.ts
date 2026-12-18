@@ -26,7 +26,7 @@ import {
   redact,
   upsertEdges,
   upsertNodes,
-} from '@so-memory/mem';
+} from '@so-mind/mem';
 import { hydrateShallow } from '../unified.js';
 import { SUMMARY_METADATA_KEY } from '../assemble-context.js';
 import {

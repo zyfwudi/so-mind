@@ -1,4 +1,4 @@
-import type { Reranker, RerankerOptions, ScoredDoc } from '@so-memory/mem';
+import type { Reranker, RerankerOptions, ScoredDoc } from '@so-mind/mem';
 import {
   GATEWAY_DEFAULT_BASE_URL,
   GATEWAY_DEFAULT_PATH,

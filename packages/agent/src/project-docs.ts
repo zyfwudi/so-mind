@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { approxTokenLength, sha256Fingerprint } from '@so-memory/mem';
+import { approxTokenLength, sha256Fingerprint } from '@so-mind/mem';
 
 /** The files read from a project root, in display order. Subdirectories are not searched. */
 export const PROJECT_DOC_NAMES = ['CLAUDE.md', 'AGENTS.md'] as const;

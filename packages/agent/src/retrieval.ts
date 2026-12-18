@@ -8,7 +8,7 @@ import {
   TieredMarkdownSplitter,
   addToMultiVector,
   sha256Fingerprint,
-} from '@so-memory/mem';
+} from '@so-mind/mem';
 
 /**
  * Retrieval-side enhancement orchestration (§4.3, step 8). Two opt-in levers

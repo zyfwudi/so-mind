@@ -1,4 +1,4 @@
-import { EmbeddingError, type Embedder } from '@so-memory/mem';
+import { EmbeddingError, type Embedder } from '@so-mind/mem';
 
 /**
  * How long a vector arm stays parked after a failure before the next call

@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "so-sched"
 version = "0.1.0"
-description = "Task intake, splitting and assignment on top of so-memory"
+description = "Task intake, splitting and assignment on top of so-mind"
 requires-python = ">=3.10"
 # The core is stdlib-only so it runs without installing anything.
 dependencies = []

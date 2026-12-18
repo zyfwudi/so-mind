@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from .env import mind_env
+
 import json
 import os
 import urllib.error
@@ -11,7 +13,7 @@ from .models import Member
 
 
 class MemoryUnavailable(RuntimeError):
-    """The so-memory agent could not be reached or refused the call."""
+    """The so-mind agent could not be reached or refused the call."""
 
 
 @dataclass
@@ -29,7 +31,7 @@ class Hit:
 
 
 class MemoryClient(Protocol):
-    """Read-only view of so-memory. Whose view it is, is decided by `as_member`."""
+    """Read-only view of so-mind. Whose view it is, is decided by `as_member`."""
 
     def recall(
         self,
@@ -46,13 +48,13 @@ class MemoryClient(Protocol):
 class HttpMemoryClient:
     """Calls POST /api/recall on the agent with the scheduler token.
 
-    SO_MEMORY_API              default http://127.0.0.1:8787
-    SO_MEMORY_SCHEDULER_TOKEN  the scheduler's own bearer token (not the panel's)
+    SO_MIND_API              default http://127.0.0.1:8787
+    SO_MIND_SCHEDULER_TOKEN  the scheduler's own bearer token (not the panel's)
     """
 
     def __init__(self, base_url: str | None = None, token: str | None = None, timeout: float = 20) -> None:
-        self.base_url = (base_url or os.environ.get("SO_MEMORY_API") or "http://127.0.0.1:8787").rstrip("/")
-        self.token = token if token is not None else os.environ.get("SO_MEMORY_SCHEDULER_TOKEN", "")
+        self.base_url = (base_url or mind_env("SO_MIND_API") or "http://127.0.0.1:8787").rstrip("/")
+        self.token = token if token is not None else mind_env("SO_MIND_SCHEDULER_TOKEN", "")
         self.timeout = timeout
 
     def recall(
@@ -110,6 +112,6 @@ class HttpMemoryClient:
 
 def memory_from_env() -> MemoryClient | None:
     """The agent client when an agent address or scheduler token is configured."""
-    if os.environ.get("SO_MEMORY_API") or os.environ.get("SO_MEMORY_SCHEDULER_TOKEN"):
+    if mind_env("SO_MIND_API") or mind_env("SO_MIND_SCHEDULER_TOKEN"):
         return HttpMemoryClient()
     return None

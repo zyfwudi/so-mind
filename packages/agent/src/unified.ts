@@ -14,7 +14,7 @@ import {
   readSourceIds,
   readTrack,
   retentionScore,
-} from '@so-memory/mem';
+} from '@so-mind/mem';
 import {
   AGENT_ID_METADATA_KEY,
   ALLOW_AGENTS_METADATA_KEY,

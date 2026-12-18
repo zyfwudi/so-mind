@@ -1,5 +1,5 @@
 import { randomBytes } from 'node:crypto';
-import { sha256Fingerprint } from '@so-memory/mem';
+import { sha256Fingerprint } from '@so-mind/mem';
 
 /**
  * Metadata keys the layered (L0/L1/L2) redesign adds on top of the kernel's

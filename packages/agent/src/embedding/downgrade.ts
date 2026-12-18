@@ -1,4 +1,4 @@
-import type { Embedder } from '@so-memory/mem';
+import type { Embedder } from '@so-mind/mem';
 
 export interface InputDowngradeOptions {
   /**

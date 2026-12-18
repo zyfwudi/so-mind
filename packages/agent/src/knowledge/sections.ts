@@ -1,4 +1,4 @@
-import { Document, TieredMarkdownSplitter } from '@so-memory/mem';
+import { Document, TieredMarkdownSplitter } from '@so-mind/mem';
 
 /** Id prefix of a vectorless knowledge section (`kdoc_<document hash>:<index>`). */
 export const SECTION_ID_PREFIX = 'kdoc_' as const;

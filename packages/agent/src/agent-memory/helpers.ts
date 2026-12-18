@@ -8,7 +8,7 @@ import {
   SESSION_RECORD_PREFIX,
   SESSION_SUMMARY_ID_SUFFIX,
 } from './types.js';
-import type { DocumentInterface, MemoryTrack } from '@so-memory/mem';
+import type { DocumentInterface, MemoryTrack } from '@so-mind/mem';
 import type { UnifiedMemory } from '../unified.js';
 import { SUMMARY_METADATA_KEY, renderReference } from '../assemble-context.js';
 import { TITLE_METADATA_KEY } from '../knowledge/index.js';

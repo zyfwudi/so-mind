@@ -2,9 +2,9 @@ import { type AssembledContext, INDEX_ENTRY_METADATA_KEY } from './assemble-cont
 import type { UnifiedMemory } from './unified.js';
 
 /** Heading for the stable (cross-turn) block. */
-export const STABLE_HEADING = '## Durable context (so-memory)';
+export const STABLE_HEADING = '## Durable context (so-mind)';
 /** Heading for the per-turn dynamic recall block. */
-export const DYNAMIC_HEADING = '## Relevant memory from past sessions (so-memory)';
+export const DYNAMIC_HEADING = '## Relevant memory from past sessions (so-mind)';
 
 /**
  * A memory belongs in the STABLE prefix only when nothing about the turn decides it: the items

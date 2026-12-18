@@ -1,4 +1,4 @@
-import type { ForgetStore, ForgettableMemory } from '@so-memory/mem';
+import type { ForgetStore, ForgettableMemory } from '@so-mind/mem';
 
 /**
  * Single-writer lock for derived (L1/L2) writes, kept as a sentinel row in the

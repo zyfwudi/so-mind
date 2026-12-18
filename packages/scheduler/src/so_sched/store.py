@@ -93,7 +93,9 @@ def default_db_path() -> Path:
     base = os.environ.get("SO_SCHED_DB")
     if base:
         return Path(base)
-    return Path.home() / ".so-memory" / "scheduler.db"
+    current = Path.home() / ".so-mind"
+    legacy = Path.home() / ".so-memory"
+    return (legacy if not current.exists() and legacy.exists() else current) / "scheduler.db"
 
 
 def _dump(value: Any) -> str:
@@ -101,7 +103,7 @@ def _dump(value: Any) -> str:
 
 
 class Store:
-    """Scheduling metadata only. Memories stay in so-memory and are never copied here."""
+    """Scheduling metadata only. Memories stay in so-mind and are never copied here."""
 
     def __init__(self, path: str | Path = ":memory:", tenant_id: str = LOCAL_TENANT) -> None:
         self.tenant_id = tenant_id

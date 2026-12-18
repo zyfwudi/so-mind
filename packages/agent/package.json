@@ -1,12 +1,13 @@
 {
-  "name": "@so-memory/agent",
+  "name": "@so-mind/agent",
   "version": "0.0.1",
-  "description": "Cross-session memory service for AI agents, built on @so-memory/mem",
+  "description": "Cross-session memory service for AI agents, built on @so-mind/mem",
   "type": "module",
   "main": "./dist/index.cjs",
   "module": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "bin": {
+    "so-mind-playground": "./dist/playground-cli.js",
     "so-memory-playground": "./dist/playground-cli.js"
   },
   "exports": {
@@ -45,7 +46,7 @@
     "vitest": "^2.1.0"
   },
   "dependencies": {
-    "@so-memory/mem": "workspace:*"
+    "@so-mind/mem": "workspace:*"
   },
   "peerDependencies": {
     "@node-rs/jieba": "2.0.1"

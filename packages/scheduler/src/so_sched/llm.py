@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from .env import mind_env
+
 import json
 import os
 import urllib.error
@@ -48,11 +50,11 @@ class GatewayLLM:
     `{{ulp_token}}` placeholder for the caller's real token, so no credential lives in this process.
 
     SO_SCHED_LLM_MODEL         model id (default deepseek-v4.1-flash)
-    SO_MEMORY_GATEWAY_BASE_URL  relay origin (legacy: SO_MEMORY_EMBED_BASE_URL)
-    SO_MEMORY_GATEWAY_TOKEN     optional credential (legacy: SO_MEMORY_EMBED_TOKEN)
-    SO_MEMORY_GATEWAY_PATH      relay HTTP path (default /rest)
-    SO_MEMORY_CHAT_PROXY_PATH   downstream route (default /v1/messages)
-    SO_MEMORY_CHAT_MODEL        fallback model id when SO_SCHED_LLM_MODEL is unset
+    SO_MIND_GATEWAY_BASE_URL  relay origin (legacy: SO_MIND_EMBED_BASE_URL)
+    SO_MIND_GATEWAY_TOKEN     optional credential (legacy: SO_MIND_EMBED_TOKEN)
+    SO_MIND_GATEWAY_PATH      relay HTTP path (default /rest)
+    SO_MIND_CHAT_PROXY_PATH   downstream route (default /v1/messages)
+    SO_MIND_CHAT_MODEL        fallback model id when SO_SCHED_LLM_MODEL is unset
     """
 
     def __init__(
@@ -69,14 +71,14 @@ class GatewayLLM:
         post=None,
     ) -> None:
         base = (
-            base_url or os.environ.get("SO_MEMORY_GATEWAY_BASE_URL")
-            or os.environ.get("SO_MEMORY_EMBED_BASE_URL") or DEFAULT_BASE_URL
+            base_url or mind_env("SO_MIND_GATEWAY_BASE_URL")
+            or mind_env("SO_MIND_EMBED_BASE_URL") or DEFAULT_BASE_URL
         ).rstrip("/")
-        path = relay_path or (os.environ.get("SO_MEMORY_GATEWAY_PATH") or "").strip() or "/rest"
+        path = relay_path or (mind_env("SO_MIND_GATEWAY_PATH") or "").strip() or "/rest"
         self.endpoint = f"{base}/{path.lstrip('/')}"
-        self.proxy_path = proxy_path or (os.environ.get("SO_MEMORY_CHAT_PROXY_PATH") or "").strip() or DEFAULT_PROXY_PATH
-        self.token = token or os.environ.get("SO_MEMORY_GATEWAY_TOKEN") or os.environ.get("SO_MEMORY_EMBED_TOKEN") or PLACEHOLDER_TOKEN
-        self.model = model or os.environ.get("SO_SCHED_LLM_MODEL") or os.environ.get("SO_MEMORY_CHAT_MODEL") or DEFAULT_MODEL
+        self.proxy_path = proxy_path or (mind_env("SO_MIND_CHAT_PROXY_PATH") or "").strip() or DEFAULT_PROXY_PATH
+        self.token = token or mind_env("SO_MIND_GATEWAY_TOKEN") or mind_env("SO_MIND_EMBED_TOKEN") or PLACEHOLDER_TOKEN
+        self.model = model or os.environ.get("SO_SCHED_LLM_MODEL") or mind_env("SO_MIND_CHAT_MODEL") or DEFAULT_MODEL
         self.max_tokens = max_tokens
         self.timeout = timeout
         self.subsource = subsource

@@ -8,7 +8,7 @@
  * rule that fired and a human-readable reason, mirroring the recall-side
  * `RetrievalExplain` and the explainable forget sweep (the moat).
  *
- * Deliberately kernel-free and store-free: `@so-memory/mem` never sees these
+ * Deliberately kernel-free and store-free: `@so-mind/mem` never sees these
  * types. `agent-memory.ts` projects each memory into {@link MemoryAcl} and each
  * caller into {@link AclContext}, then asks this module. Keeping it a pure
  * function of two plain records is what makes it unit-testable in isolation and

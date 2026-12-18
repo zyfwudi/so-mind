@@ -1,5 +1,5 @@
-import { withBatching, type CleanTextOptions, type Embedder } from '@so-memory/mem';
-import { EMBEDDER_ENV, EMBED_TIMEOUT_MS_ENV, EMBED_TOKEN_ENV, withProfile } from '../env.js';
+import { withBatching, type CleanTextOptions, type Embedder } from '@so-mind/mem';
+import { EMBEDDER_ENV, EMBED_TIMEOUT_MS_ENV, EMBED_TOKEN_ENV, readMindEnv, withProfile } from '../env.js';
 import { resolveGatewayConfig, readGatewayPositiveInt, GATEWAY_BATCH_DEFAULTS, type GatewayConfig } from '../gateway/config.js';
 import { withInputDowngrade } from './downgrade.js';
 import {
@@ -84,7 +84,7 @@ export const GATEWAY_DEFAULTS = {
  * Never returns `undefined`: the backend relay substitutes the token cookie
  * from the caller's session, so an embedder with the `{{ulp_token}}`
  * placeholder is fully functional and no local credential is required. Setting
- * `SO_MEMORY_EMBED_TOKEN` (or `config.token`) merely overrides the cookie value
+ * `SO_MIND_EMBED_TOKEN` (or `config.token`) merely overrides the cookie value
  * for relays that expect a concrete token.
  *
  * `env` is a parameter so tests can exercise resolution without touching the
@@ -146,7 +146,7 @@ export function resolveGatewayEmbedder(
 export function resolveEmbedTimeoutMs(
   env: Record<string, string | undefined> = process.env,
 ): number | undefined {
-  return readGatewayPositiveInt(env[EMBED_TIMEOUT_MS_ENV], EMBED_TIMEOUT_MS_ENV);
+  return readGatewayPositiveInt(readMindEnv(EMBED_TIMEOUT_MS_ENV, env), EMBED_TIMEOUT_MS_ENV);
 }
 
 /** Embedder lane a shell may select. `false` is the vectorless lane. */
@@ -163,7 +163,7 @@ export function parseEmbedderChoice(raw: string | undefined): EmbedderChoice {
 }
 
 /**
- * The shells' embedder lane: `SO_MEMORY_EMBEDDER` when set, else what `SO_MEMORY_PROFILE` implies,
+ * The shells' embedder lane: `SO_MIND_EMBEDDER` when set, else what `SO_MIND_PROFILE` implies,
  * else the vectorless lane. One call for every shell, so none of them reads the variable itself.
  */
 export function embedderChoiceFromEnv(

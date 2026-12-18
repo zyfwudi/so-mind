@@ -1,4 +1,4 @@
-import { HttpEmbedder, type EmbedderResponse, type HttpEmbedderOptions } from '@so-memory/mem';
+import { HttpEmbedder, type EmbedderResponse, type HttpEmbedderOptions } from '@so-mind/mem';
 
 /**
  * Why this lives in the agent layer and not the kernel: the kernel's
@@ -71,7 +71,7 @@ export const GATEWAY_DEFAULT_DIMENSIONS = 1536;
  * The relay fronts a model call whose latency is dominated by fixed overhead;
  * measured end-to-end on one endpoint: 0.9s, 1.4s, 3.3s, 4.0s, 7.3s, 12.3s.
  * A 10s ceiling failed real writes, so 30s is the floor for "slow but alive".
- * Override with `SO_MEMORY_EMBED_TIMEOUT_MS` or `config.timeoutMs`.
+ * Override with `SO_MIND_EMBED_TIMEOUT_MS` or `config.timeoutMs`.
  */
 export const GATEWAY_DEFAULT_TIMEOUT_MS = 30_000;
 /** Upper bound on how much of the gateway's `msg` we surface in an error. */

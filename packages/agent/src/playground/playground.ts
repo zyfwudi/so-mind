@@ -5,7 +5,7 @@ import {
   TieredMarkdownSplitter,
   readTrack,
   sha256Fingerprint,
-} from '@so-memory/mem';
+} from '@so-mind/mem';
 import type { AgentMemory } from '../agent-memory.js';
 import { isDegradingEmbedder } from '../embedding/degrade.js';
 import type { ManagedMemory } from '../factory.js';

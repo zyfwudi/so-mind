@@ -6,7 +6,7 @@
  */
 export function renderPullGuide(cli: string): string {
   return [
-    '## 记忆查询 (so-memory)',
+    '## 记忆查询 (so-mind)',
     '会话开始时已自动注入一次记忆，之后不会再自动注入。下面这些时刻先查再动手：',
     '- 用户报告 bug、报错或结果不对',
     '- 要写或改测试',

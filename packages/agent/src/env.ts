@@ -2,12 +2,12 @@ import { randomBytes } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { basename, dirname, join, resolve } from 'node:path';
-import { resolveDbPath, sha256Fingerprint } from '@so-memory/mem';
+import { resolveDbPath, sha256Fingerprint } from '@so-mind/mem';
 
 /**
  * Where the memory store lives:
  *   - `'global'` : one store shared across projects, isolated by agentId.
- *   - `'project'`: a store under `<cwd>/.so-memory/`, physically per-project
+ *   - `'project'`: a store under `<cwd>/.so-mind/`, physically per-project
  *     (travels with the repo).
  */
 export type StorageMode = 'global' | 'project';
@@ -22,9 +22,9 @@ export interface StorageResolveOptions {
 }
 
 /** Default directory name for a project-local store. */
-export const PROJECT_STORE_DIRNAME = '.so-memory' as const;
+export const PROJECT_STORE_DIRNAME = '.so-mind' as const;
 /** Env var that overrides the global store directory. */
-export const STORE_DIR_ENV = 'SO_MEMORY_DIR' as const;
+export const STORE_DIR_ENV = 'SO_MIND_DIR' as const;
 /** SQLite file name inside the resolved store directory. */
 export const STORE_DB_FILENAME = 'memory.db' as const;
 
@@ -35,7 +35,7 @@ export const STORE_DB_FILENAME = 'memory.db' as const;
  * conversation track (single store, multi-track), the files themselves are not
  * the authoritative storage.
  */
-export const KNOWLEDGE_DIR_ENV = 'SO_MEMORY_KNOWLEDGE_DIR' as const;
+export const KNOWLEDGE_DIR_ENV = 'SO_MIND_KNOWLEDGE_DIR' as const;
 /** Default sub-path (relative to the store dir) for the knowledge import root. */
 export const PROJECT_KNOWLEDGE_DIRNAME = 'knowledge' as const;
 
@@ -44,7 +44,7 @@ export const PROJECT_KNOWLEDGE_DIRNAME = 'knowledge' as const;
  * the vectorless lane. Read by the shells, not by the facade — see
  * `parseEmbedderChoice` in `./embedding/config.js`.
  */
-export const EMBEDDER_ENV = 'SO_MEMORY_EMBEDDER' as const;
+export const EMBEDDER_ENV = 'SO_MIND_EMBEDDER' as const;
 /**
  * Optional override for the embedding gateway's `token` cookie. The relay
  * normally substitutes the `{{ulp_token}}` placeholder, so this is only needed
@@ -52,66 +52,78 @@ export const EMBEDDER_ENV = 'SO_MEMORY_EMBEDDER' as const;
  * environment only, never persisted to the store, logged, or echoed in an error
  * message.
  */
-export const EMBED_TOKEN_ENV = 'SO_MEMORY_EMBED_TOKEN' as const;
+export const EMBED_TOKEN_ENV = 'SO_MIND_EMBED_TOKEN' as const;
 /** Gateway (relay) origin override, e.g. `http://127.0.0.1:30001`. */
-export const EMBED_BASE_URL_ENV = 'SO_MEMORY_EMBED_BASE_URL' as const;
+export const EMBED_BASE_URL_ENV = 'SO_MIND_EMBED_BASE_URL' as const;
 /** Canonical shared gateway origin and token. EMBED_* names remain supported aliases. */
-export const GATEWAY_BASE_URL_ENV = 'SO_MEMORY_GATEWAY_BASE_URL' as const;
-export const GATEWAY_TOKEN_ENV = 'SO_MEMORY_GATEWAY_TOKEN' as const;
+export const GATEWAY_BASE_URL_ENV = 'SO_MIND_GATEWAY_BASE_URL' as const;
+export const GATEWAY_TOKEN_ENV = 'SO_MIND_GATEWAY_TOKEN' as const;
 /** Shared relay HTTP path; default /rest. Downstream paths are configured separately. */
-export const GATEWAY_PATH_ENV = 'SO_MEMORY_GATEWAY_PATH' as const;
+export const GATEWAY_PATH_ENV = 'SO_MIND_GATEWAY_PATH' as const;
 /** Downstream routes the relay receives in mcp-proxy-path. Defaults use neutral /v1 routes. */
-export const EMBED_PROXY_PATH_ENV = 'SO_MEMORY_EMBED_PROXY_PATH' as const;
-export const CHAT_PROXY_PATH_ENV = 'SO_MEMORY_CHAT_PROXY_PATH' as const;
-export const RERANK_PROXY_PATH_ENV = 'SO_MEMORY_RERANK_PROXY_PATH' as const;
+export const EMBED_PROXY_PATH_ENV = 'SO_MIND_EMBED_PROXY_PATH' as const;
+export const CHAT_PROXY_PATH_ENV = 'SO_MIND_CHAT_PROXY_PATH' as const;
+export const RERANK_PROXY_PATH_ENV = 'SO_MIND_RERANK_PROXY_PATH' as const;
 /** Gateway model id override, e.g. `azure-text-embedding-3-large`. */
-export const EMBED_MODEL_ENV = 'SO_MEMORY_EMBED_MODEL' as const;
+export const EMBED_MODEL_ENV = 'SO_MIND_EMBED_MODEL' as const;
 /** Gateway output dimensionality override; must be a positive integer. */
-export const EMBED_DIMENSIONS_ENV = 'SO_MEMORY_EMBED_DIMENSIONS' as const;
+export const EMBED_DIMENSIONS_ENV = 'SO_MIND_EMBED_DIMENSIONS' as const;
 /**
  * Per-request embedding timeout in ms. The relay's latency is dominated by
  * fixed model overhead and routinely swings past 10s (measured 0.9–12.3s on
  * one endpoint), so the default is 30s. Raise it for a slow relay; lower it
  * when a fast failure matters more than a slow success.
  */
-export const EMBED_TIMEOUT_MS_ENV = 'SO_MEMORY_EMBED_TIMEOUT_MS' as const;
+export const EMBED_TIMEOUT_MS_ENV = 'SO_MIND_EMBED_TIMEOUT_MS' as const;
 
 /**
  * Rerank switch: `gateway` enables the cross-encoder rerank through the same relay
  * as the embedder (origin and token reuse the EMBED_* variables above). Off by default.
  */
-export const RERANKER_ENV = 'SO_MEMORY_RERANKER' as const;
+export const RERANKER_ENV = 'SO_MIND_RERANKER' as const;
 
 /**
  * Chat LLM switch: `gateway` enables distillation, persona and fact extraction through
  * the same relay as the embedder (origin and token reuse the EMBED_* variables above).
  * Off by default, so nothing calls a model unless asked.
  */
-export const CHAT_ENV = 'SO_MEMORY_CHAT' as const;
+export const CHAT_ENV = 'SO_MIND_CHAT' as const;
 /** Chat model id override; default `deepseek-v4.1-flash`. */
-export const CHAT_MODEL_ENV = 'SO_MEMORY_CHAT_MODEL' as const;
-export const CHAT_TIMEOUT_MS_ENV = 'SO_MEMORY_CHAT_TIMEOUT_MS' as const;
-export const RERANK_MODEL_ENV = 'SO_MEMORY_RERANK_MODEL' as const;
-export const RERANK_TIMEOUT_MS_ENV = 'SO_MEMORY_RERANK_TIMEOUT_MS' as const;
+export const CHAT_MODEL_ENV = 'SO_MIND_CHAT_MODEL' as const;
+export const CHAT_TIMEOUT_MS_ENV = 'SO_MIND_CHAT_TIMEOUT_MS' as const;
+export const RERANK_MODEL_ENV = 'SO_MIND_RERANK_MODEL' as const;
+export const RERANK_TIMEOUT_MS_ENV = 'SO_MIND_RERANK_TIMEOUT_MS' as const;
 
 /**
  * CJK segmentation for the shells' FTS index: `jieba` (default) or `bigram`.
  * Switching re-tokenizes the existing index on next open.
  */
-export const CJK_SEGMENTER_ENV = 'SO_MEMORY_CJK_SEGMENTER' as const;
+export const CJK_SEGMENTER_ENV = 'SO_MIND_CJK_SEGMENTER' as const;
 
 /**
  * One switch for the two settings that normally travel together. `local` (also what unset means)
  * is the offline default: no vectors, no model calls. `gateway` turns on the internal gateway for
  * both the embedder and the chat model (distillation, persona, facts). A variable set on its own
- * (`SO_MEMORY_EMBEDDER`, `SO_MEMORY_CHAT`) always wins over the profile, so `gateway` plus
- * `SO_MEMORY_CHAT=off` is "vectors, but no model calls". The reranker is not part of it: it adds
+ * (`SO_MIND_EMBEDDER`, `SO_MIND_CHAT`) always wins over the profile, so `gateway` plus
+ * `SO_MIND_CHAT=off` is "vectors, but no model calls". The reranker is not part of it: it adds
  * latency to every recall, so it stays its own opt-in.
  */
-export const PROFILE_ENV = 'SO_MEMORY_PROFILE' as const;
+export const PROFILE_ENV = 'SO_MIND_PROFILE' as const;
 export type MemoryProfile = 'local' | 'gateway';
 
 type EnvLike = Record<string, string | undefined>;
+
+/** Prefer the new namespace; old environment variables remain migration aliases. */
+export function readMindEnv(key: string, env: EnvLike = process.env): string | undefined {
+  return env[key] ?? (key.startsWith('SO_MIND_') ? env[key.replace('SO_MIND_', 'SO_MEMORY_')] : undefined);
+}
+
+/** Do not silently abandon an existing store or mint a new identity on rename. */
+function defaultStoreDirectory(root: string): string {
+  const current = join(root, PROJECT_STORE_DIRNAME);
+  const legacy = join(root, '.so-memory');
+  return !existsSync(current) && existsSync(legacy) ? legacy : current;
+}
 
 /** Unknown values fall back to `local`: an always-available memory beats a loud failure. */
 export function parseProfile(raw: string | undefined): MemoryProfile {
@@ -125,12 +137,18 @@ const PROFILE_DEFAULTS: Record<MemoryProfile, Record<string, string>> = {
 
 /**
  * The environment with the profile's defaults filled in under any variable the caller set.
- * Every reader of `SO_MEMORY_EMBEDDER` / `SO_MEMORY_CHAT` goes through this, so a shell, the
+ * Every reader of `SO_MIND_EMBEDDER` / `SO_MIND_CHAT` goes through this, so a shell, the
  * proxy and the panel cannot disagree about what the profile means. A blank value counts as unset.
  */
 export function withProfile(env: EnvLike = process.env): EnvLike {
-  const defaults = PROFILE_DEFAULTS[parseProfile(env[PROFILE_ENV])];
   const out: EnvLike = { ...env };
+  for (const key of Object.keys(env)) {
+    if (key.startsWith('SO_MEMORY_')) {
+      const canonical = key.replace('SO_MEMORY_', 'SO_MIND_');
+      if (out[canonical] === undefined) out[canonical] = env[key];
+    }
+  }
+  const defaults = PROFILE_DEFAULTS[parseProfile(out[PROFILE_ENV])];
   for (const [key, value] of Object.entries(defaults)) {
     if ((out[key] ?? '').trim() === '') out[key] = value;
   }
@@ -272,8 +290,8 @@ export function resolveWorkspace(cwd: string = process.cwd()): string {
 /**
  * Resolve the SQLite db path for the store.
  *   - explicit `dir`  → `<dir>/memory.db`
- *   - `'project'` mode → `<cwd>/.so-memory/memory.db`
- *   - `'global'` mode  → `$SO_MEMORY_DIR/memory.db` or `~/.so-memory/memory.db`
+ *   - `'project'` mode → `<cwd>/.so-mind/memory.db`
+ *   - `'global'` mode  → `$SO_MIND_DIR/memory.db` or `~/.so-mind/memory.db`
  */
 export function resolveStorePath(opts: StorageResolveOptions = {}): string {
   const cwd = resolve(opts.cwd ?? process.cwd());
@@ -281,9 +299,9 @@ export function resolveStorePath(opts: StorageResolveOptions = {}): string {
   // `global` branch reads env/homedir (the IO this function owns).
   if (opts.dir) return resolveDbPath({ dir: opts.dir, file: STORE_DB_FILENAME });
   if ((opts.mode ?? 'global') === 'project') {
-    return resolveDbPath({ dir: join(cwd, PROJECT_STORE_DIRNAME), file: STORE_DB_FILENAME });
+    return resolveDbPath({ dir: defaultStoreDirectory(cwd), file: STORE_DB_FILENAME });
   }
-  const base = process.env[STORE_DIR_ENV] ?? join(homedir(), PROJECT_STORE_DIRNAME);
+  const base = readMindEnv(STORE_DIR_ENV) ?? defaultStoreDirectory(homedir());
   return resolveDbPath({ dir: base, file: STORE_DB_FILENAME });
 }
 
@@ -294,8 +312,8 @@ export function resolveStorePath(opts: StorageResolveOptions = {}): string {
  * isolated only by the `track` tag), so this returns a `knowledge/` sub-dir of
  * wherever the store db lives:
  *   - explicit `dir`  → `<dir>/knowledge`
- *   - `'project'` mode → `<cwd>/.so-memory/knowledge`
- *   - `'global'` mode  → `$SO_MEMORY_KNOWLEDGE_DIR`, else `<store dir>/knowledge`
+ *   - `'project'` mode → `<cwd>/.so-mind/knowledge`
+ *   - `'global'` mode  → `$SO_MIND_KNOWLEDGE_DIR`, else `<store dir>/knowledge`
  *
  * This is an import staging area only: files here are read once and their
  * content is remembered into the store; the files are not the storage.
@@ -304,16 +322,16 @@ export function resolveKnowledgeImportDir(opts: StorageResolveOptions = {}): str
   const cwd = resolve(opts.cwd ?? process.cwd());
   if (opts.dir) return join(resolve(opts.dir), PROJECT_KNOWLEDGE_DIRNAME);
   if ((opts.mode ?? 'global') === 'project') {
-    return join(cwd, PROJECT_STORE_DIRNAME, PROJECT_KNOWLEDGE_DIRNAME);
+    return join(defaultStoreDirectory(cwd), PROJECT_KNOWLEDGE_DIRNAME);
   }
-  const explicit = process.env[KNOWLEDGE_DIR_ENV];
+  const explicit = readMindEnv(KNOWLEDGE_DIR_ENV);
   if (explicit) return resolve(explicit);
-  const storeBase = process.env[STORE_DIR_ENV] ?? join(homedir(), PROJECT_STORE_DIRNAME);
+  const storeBase = readMindEnv(STORE_DIR_ENV) ?? defaultStoreDirectory(homedir());
   return join(resolve(storeBase), PROJECT_KNOWLEDGE_DIRNAME);
 }
 
 /** Env var that pins the person identity. Wins over the generated `identity.json`. */
-export const USER_ID_ENV = 'SO_MEMORY_USER_ID' as const;
+export const USER_ID_ENV = 'SO_MIND_USER_ID' as const;
 /** Identity file kept beside the store db, so every shell on one store shares one person. */
 export const IDENTITY_FILENAME = 'identity.json' as const;
 
@@ -323,7 +341,7 @@ export const IDENTITY_FILENAME = 'identity.json' as const;
  * agents read each other's private memory (the ACL owner rule matches on
  * `userId` as well as `agentId`).
  *
- * Precedence: `SO_MEMORY_USER_ID` → `<store dir>/identity.json` → a random id,
+ * Precedence: `SO_MIND_USER_ID` → `<store dir>/identity.json` → a random id,
  * written there on first use. To adopt a real identity later, set the env var
  * or edit the file; memories written under the old id can be re-owned with
  * `AgentMemory.adoptLegacyOwnership`.
@@ -332,7 +350,7 @@ export const IDENTITY_FILENAME = 'identity.json' as const;
  * minting a second identity would orphan everything already written.
  */
 export function resolveUserId(opts: StorageResolveOptions = {}): string {
-  const fromEnv = process.env[USER_ID_ENV]?.trim();
+  const fromEnv = readMindEnv(USER_ID_ENV)?.trim();
   if (fromEnv) return fromEnv;
 
   const file = join(dirname(resolveStorePath(opts)), IDENTITY_FILENAME);

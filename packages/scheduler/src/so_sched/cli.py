@@ -57,8 +57,8 @@ def _dispatch_via_api(args: argparse.Namespace, who: str) -> None:
 
 
 def build_parser() -> argparse.ArgumentParser:
-    p = argparse.ArgumentParser(prog="so-sched", description="Task intake and assignment on top of so-memory")
-    p.add_argument("--db", help="scheduler database (default: ~/.so-memory/scheduler.db or $SO_SCHED_DB)")
+    p = argparse.ArgumentParser(prog="so-sched", description="Task intake and assignment on top of so-mind")
+    p.add_argument("--db", help="scheduler database (default: ~/.so-mind/scheduler.db or $SO_SCHED_DB)")
     p.add_argument("--user", help="acting user (default: $SO_SCHED_USER)")
     sub = p.add_subparsers(dest="cmd", required=True)
 

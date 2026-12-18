@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from .env import mind_env
+
 import os
 from dataclasses import dataclass
 from typing import Mapping
@@ -42,11 +44,11 @@ def default_origins(profile: Profile, env: Mapping[str, str] | None = None) -> t
 
     A browser adds Origin to every POST, so without these the panel's buttons are refused even though
     its page loads. A shared server cannot guess who its panel is, so it allows none by default and
-    takes them from `--origin`. The port follows SO_MEMORY_PANEL_PORT, as the panel itself does.
+    takes them from `--origin`. The port follows SO_MIND_PANEL_PORT, as the panel itself does.
     """
     if not profile.programs:
         return ()
     source = os.environ if env is None else env
-    raw = (source.get("SO_MEMORY_PANEL_PORT") or "").strip()
+    raw = (mind_env("SO_MIND_PANEL_PORT", env=source) or "").strip()
     port = int(raw) if raw.isdigit() and 0 < int(raw) < 65536 else DEFAULT_PANEL_PORT
     return (f"http://localhost:{port}", f"http://127.0.0.1:{port}")

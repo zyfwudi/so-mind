@@ -17,7 +17,7 @@ type Meta = Record<string, unknown>;
 
 /**
  * Status: the SQL execution paths in this module have never been run against a
- * real server in this repo — `pg` is not installed and `SO_MEMORY_TEST_PG_URL`
+ * real server in this repo — `pg` is not installed and `SO_MIND_TEST_PG_URL`
  * is unset, so `test/postgres.integration.test.ts` skips. Unit coverage is
  * limited to the pure helpers (tsquery conversion, identifier quoting). Treat
  * this adapter as reviewed-but-unverified until that integration run is green.

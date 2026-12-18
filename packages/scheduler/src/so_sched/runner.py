@@ -18,9 +18,9 @@ from .models import Dispatch, Executor, Task
 from .pull import MemoryPack
 from .terminal import TerminalUnavailable, open_session
 
-# Tells the so-memory hooks inside a spawned agent not to capture or inject: the memory it
+# Tells the so-mind hooks inside a spawned agent not to capture or inject: the memory it
 # needs was already pulled, and its own work must not feed back as if the owner typed it.
-SDK_CHILD_ENV = "SO_MEMORY_SDK_CHILD"
+SDK_CHILD_ENV = "SO_MIND_SDK_CHILD"
 TAIL_CHARS = 2000
 AGENT_TAIL_CHARS = 3500
 MAX_REPLY_CHARS = 100_000
@@ -102,6 +102,7 @@ class Runner:
         launch = build_launch(executor, None, None, prompt=prompt)
         env = self._env(executor)
         env[SDK_CHILD_ENV] = "1"
+        env["SO_MEMORY_SDK_CHILD"] = "1"
         try:
             proc = subprocess.Popen(  # noqa: S603 - argv is a list, no shell
                 launch.argv,
@@ -216,6 +217,7 @@ class Runner:
                     return  # stopped before it began; the dispatcher already settled it
             env = self._env(executor)
             env[SDK_CHILD_ENV] = "1"
+            env["SO_MEMORY_SDK_CHILD"] = "1"
             self._spawn(dispatch.id, launch.argv, launch.cwd, env, launch.stdin, executor, reply_file)
         except FileNotFoundError as exc:
             _discard(reply_file)

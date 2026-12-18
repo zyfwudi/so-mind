@@ -4,7 +4,7 @@ import {
   nodeIdFor,
   type EdgeUpsertInput,
   type NodeUpsertInput,
-} from '@so-memory/mem';
+} from '@so-mind/mem';
 import type { EntityExtractor } from './agent-memory.js';
 
 /**

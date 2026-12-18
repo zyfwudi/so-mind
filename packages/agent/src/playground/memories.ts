@@ -1,4 +1,4 @@
-import { type MemoryLayer, type MemoryTrack, approxTokenLength } from '@so-memory/mem';
+import { type MemoryLayer, type MemoryTrack, approxTokenLength } from '@so-mind/mem';
 import { AgentMemory, ProjectUnderstandingError } from '../agent-memory.js';
 import type { ManagedMemory } from '../factory.js';
 import {

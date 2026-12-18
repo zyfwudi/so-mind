@@ -81,7 +81,7 @@ export const PERSONA_PROMPT: PromptSpec = {
   task: 'Given the prior profile (if any) and new facts about the user, write the UPDATED profile. It is read by an assistant at the start of any future session, on any project, so it must describe the person, not their current work.',
   rules: [
     'Describe the person only: role and background, skills and tech familiarity, preferences, communication style, standing rules they set for the assistant, how they make decisions.',
-    'Leave out anything that belongs to one project: repository names, module or file names, versions, task status, what is being built right now. Keep a project detail only when it reveals a lasting trait (for example "prefers pnpm monorepos" is a trait, "so-memory panel needs a Profile tab" is not).',
+    'Leave out anything that belongs to one project: repository names, module or file names, versions, task status, what is being built right now. Keep a project detail only when it reveals a lasting trait (for example "prefers pnpm monorepos" is a trait, "so-mind panel needs a Profile tab" is not).',
     'The prior profile may still hold project details written under an older rule. Remove them while you merge: project names, repositories, modules, files, versions, task status. Keep only what is true of the person on any project.',
     'Merge, do not append: fold new facts into the section they belong to and drop anything a newer fact replaces. Say "previously ..., now ..." only when the change itself tells something about the person.',
     'Use only what the facts state. Do not guess traits, and omit a section when there is nothing for it.',

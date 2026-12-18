@@ -15,7 +15,7 @@ import type {
   RememberInput,
   RememberResult,
   RetentionStore,
-} from '@so-memory/mem';
+} from '@so-mind/mem';
 import type { DedupOptions } from '../capture.js';
 import type { Visibility } from '../acl.js';
 import type { FactExtractor } from '../structured-fact.js';
@@ -268,7 +268,7 @@ export type PersonaSummarizer<M extends Record<string, unknown> = Record<string,
 ) => Promise<{ content: string; sourceIds: string[] }>;
 
 /**
- * AgentMemory — thin session-aware facade over the @so-memory/mem kernel.
+ * AgentMemory — thin session-aware facade over the @so-mind/mem kernel.
  *
  * Scope: cross-session concerns only (agentId / sessionId tagging, layered
  * distillation IO). Retrieval quality and forget policy live in the kernel

@@ -1,24 +1,24 @@
 <div align="center">
 
-# ◈ SO-MEMORY
+# ◈ SoMind
 
-### One brain. Many bodies.
+### One Mind. Many Agents.
 
 **面向 Agent 的统一记忆、可信上下文与协作底座**
 
 `L0 → L1 → L2` · `Hybrid Retrieval` · `Permission-aware Context` · `Model-independent Kernel`
 
-[设计理念](#why-so-memory) · [核心架构](#architecture) · [快速开始](#quickstart) · [当前进展](#status)
+[设计理念](#why-so-mind) · [核心架构](#architecture) · [快速开始](#quickstart) · [当前进展](#status)
 
 </div>
 
 ---
 
-## Why so-memory
+## Why so-mind
 
 当每个 Agent 都独立搜历史、读文档和拼 Prompt，组织的经验容易停留在各个会话里。换一个执行者，往往就要重新交接上下文。
 
-**so-memory 的目标不是再造一个聊天缓存，而是让记忆成为 Agent 可以共享、追溯、授权和组合的基础设施。**
+**SoMind 的目标不是再造一个聊天缓存，而是让记忆成为 Agent 可以共享、追溯、授权和组合的基础设施。**
 
 - **认知（Cognition）**：从原始证据沉淀到跨会话事实，再生成个人与项目画像。外部知识保持独立来源。
 - **信任（Trust）**：权限与检索分离，来源与授权规则可解释。
@@ -53,7 +53,7 @@ flowchart TD
     class O,D,C,A future
 ```
 
-> 虚线与外部执行者表示接入愿景，不代表分布式调度链路已经完成。本分支的核心是 `@so-memory/mem`、`@so-memory/agent` 与 Python scheduler 本地原型。
+> 虚线与外部执行者表示接入愿景，不代表分布式调度链路已经完成。本分支的核心是 `@so-mind/mem`、`@so-mind/agent` 与 Python scheduler 本地原型。
 
 ### 01 · Cognition / 认知
 
@@ -160,15 +160,15 @@ flowchart LR
 环境：Node **22.5+**、pnpm **9**。
 
 ```bash
-git clone -b dot/so-memory https://github.com/zyfwudi/so-memory.git
-cd so-memory
+git clone -b dot/so-memory https://github.com/zyfwudi/so-mind.git
+cd so-mind
 
 # 当前快照未跟踪 workspace 清单；仅在本地缺失时补一个。
 test -f pnpm-workspace.yaml || printf "packages:\n  - 'packages/*'\n" > pnpm-workspace.yaml
 pnpm install
 
-pnpm --filter @so-memory/mem build
-pnpm --filter @so-memory/agent build
+pnpm --filter @so-mind/mem build
+pnpm --filter @so-mind/agent build
 ```
 
 ### 无模型也能运行的第一份记忆
@@ -182,7 +182,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createManagedAgentMemory } from './packages/agent/dist/index.js';
 
-const dir = await mkdtemp(join(tmpdir(), 'so-memory-demo-'));
+const dir = await mkdtemp(join(tmpdir(), 'so-mind-demo-'));
 const { agent, managed } = await createManagedAgentMemory({
   dbPath: join(dir, 'memory.db'),
   agentId: 'demo-agent',
@@ -216,7 +216,7 @@ JS
 // 将 gateway 传入 createManagedAgentMemory({ gateway, ...options })
 const gateway = {
   baseUrl: 'https://gateway.example',
-  token: process.env.SO_MEMORY_GATEWAY_TOKEN,
+  token: process.env.SO_MIND_GATEWAY_TOKEN,
   relayPath: '/rest',
   chat: { enabled: true, proxyPath: '/v1/messages', model: 'your-chat-model' },
   embedding: { enabled: true, proxyPath: '/v1/embeddings', dimensions: 1536 },
@@ -228,21 +228,21 @@ const gateway = {
 
 ```bash
 # 环境变量方式（由部署方填入实际的服务配置）
-export SO_MEMORY_PROFILE=gateway
-export SO_MEMORY_RERANKER=gateway
-export SO_MEMORY_GATEWAY_BASE_URL=https://gateway.example
-export SO_MEMORY_GATEWAY_PATH=/rest
-export SO_MEMORY_CHAT_PROXY_PATH=/v1/messages
-export SO_MEMORY_EMBED_PROXY_PATH=/v1/embeddings
-export SO_MEMORY_RERANK_PROXY_PATH=/v1/rerank
+export SO_MIND_PROFILE=gateway
+export SO_MIND_RERANKER=gateway
+export SO_MIND_GATEWAY_BASE_URL=https://gateway.example
+export SO_MIND_GATEWAY_PATH=/rest
+export SO_MIND_CHAT_PROXY_PATH=/v1/messages
+export SO_MIND_EMBED_PROXY_PATH=/v1/embeddings
+export SO_MIND_RERANK_PROXY_PATH=/v1/rerank
 ```
 
-`SO_MEMORY_GATEWAY_TOKEN` 由可信部署环境注入；保留旧版 `SO_MEMORY_EMBED_BASE_URL` 和 `SO_MEMORY_EMBED_TOKEN` 作为兼容别名。显式代码配置优先于环境变量，环境变量优先于已保存设置及默认值。凭证不进入持久化 chat 配置。
+`SO_MIND_GATEWAY_TOKEN` 由可信部署环境注入；保留旧版 `SO_MIND_EMBED_BASE_URL` 和 `SO_MIND_EMBED_TOKEN` 作为兼容别名。显式代码配置优先于环境变量，环境变量优先于已保存设置及默认值。凭证不进入持久化 chat 配置。
 
 ### Local Playground API
 
 ```bash
-SO_MEMORY_PROFILE=local node packages/agent/dist/playground-cli.js \
+SO_MIND_PROFILE=local node packages/agent/dist/playground-cli.js \
   --store-dir "$(mktemp -d)" --port 8787
 # 在另一个终端
 curl http://127.0.0.1:8787/api/playground/status
@@ -259,14 +259,14 @@ cd packages/scheduler
 PYTHONPATH=src python3 -m so_sched.cli --help
 ```
 
-调度器默认本地模式；模型网关复用前面的 `SO_MEMORY_GATEWAY_BASE_URL`、`SO_MEMORY_GATEWAY_TOKEN`、`SO_MEMORY_GATEWAY_PATH` 与 `SO_MEMORY_CHAT_PROXY_PATH`。使用 `SO_SCHED_LLM=gateway` 显式启用模型，`SO_SCHED_LLM_MODEL` 可覆盖共享 chat model。不要把调度器服务凭证交给执行器。
+调度器默认本地模式；模型网关复用前面的 `SO_MIND_GATEWAY_BASE_URL`、`SO_MIND_GATEWAY_TOKEN`、`SO_MIND_GATEWAY_PATH` 与 `SO_MIND_CHAT_PROXY_PATH`。使用 `SO_SCHED_LLM=gateway` 显式启用模型，`SO_SCHED_LLM_MODEL` 可覆盖共享 chat model。不要把调度器服务凭证交给执行器。
 
 ## Status
 
 | 模块 | 状态 | 内容 |
 | --- | --- | --- |
-| `@so-memory/mem` | 🟢 源码与构建可用 | 存储、索引、全文/向量/图谱、融合、分层、遗忘与 lesson |
-| `@so-memory/agent` | 🟢 源码与构建可用 | AgentMemory、ACL、模型蒸馏、知识、上下文装填、Hook 适配、Playground API |
+| `@so-mind/mem` | 🟢 源码与构建可用 | 存储、索引、全文/向量/图谱、融合、分层、遗忘与 lesson |
+| `@so-mind/agent` | 🟢 源码与构建可用 | AgentMemory、ACL、模型蒸馏、知识、上下文装填、Hook 适配、Playground API |
 | `packages/claude-code` / `proxy` | ⚪ 待补齐 | 执行端与服务接入 |
 | `packages/panel` / `benchmark` | ⚪ 待补齐 | 交互界面、系统评测 |
 | `packages/scheduler` | 🟡 本地原型 | Python CLI / HTTP API、任务 DAG、授权请求、记忆匹配、dispatch 状态与租约 |
@@ -283,6 +283,11 @@ PYTHONPATH=src python3 -m so_sched.cli --help
 
 **让记忆成为可复用的能力，让上下文成为可信的契约。**
 
-SO-MEMORY · Agent Brain
+SoMind · Agent Brain
 
 </div>
+
+
+### 从旧版迁移
+
+品牌统一为 **SoMind**，npm scope 为 `@so-mind/*`，环境变量前缀为 `SO_MIND_`，新存储默认目录为 `.so-mind/`。原有 `SO_MEMORY_*` 环境变量及 `.so-memory/` 存储仍兼容（新变量优先；新目录不存在时继续使用已有旧目录），不会自动移动或删除数据库。旧 CLI 名称仍可用；新命令为 `so-mind-playground`。更新 Git remote 时注意 workspace key 依据 remote URL 计算，已存在的项目关联不会自动重写。

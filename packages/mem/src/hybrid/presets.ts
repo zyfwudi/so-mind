@@ -12,7 +12,7 @@
  * scattered at the call site.
  *
  * NOTE: the current values reproduce the pre-existing hardcoded defaults so
- * this refactor is behavior-neutral. Run `so-memory-bench --fusion-sweep` to
+ * this refactor is behavior-neutral. Run `so-mind-bench --fusion-sweep` to
  * recalibrate these.
  */
 export interface FusionWeightPreset {

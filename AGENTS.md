@@ -1,13 +1,13 @@
-# AGENTS.md — so-memory engineering contract
+# AGENTS.md — SoMind engineering contract
 
 This is the canonical repository guidance for coding agents. Read the closest package instructions if present, then the actual source and tests. [README.md](README.md) is the human-facing product overview, not an implementation contract.
 
 ## 1. Goal and boundaries
 
-so-memory is a model-independent memory kernel plus an agent-facing memory facade. The longer-term **Agent Brain** vision is to let multiple execution environments consume permission-checked context under a common contract.
+SoMind is a model-independent memory kernel plus an agent-facing memory facade. The longer-term **Agent Brain** vision is to let multiple execution environments consume permission-checked context under a common contract.
 
 - Treat code as the source of truth. Do not implement a roadmap item, invent an API, or report a feature as shipped merely because it appears in a design.
-- `packages/mem` owns storage, indexing, retrieval, graph, fusion, scoring, forgetting, provenance and primitive memory types. It must not depend on `@so-memory/agent`, orchestration, identities/role policy, a specific model gateway, or an LLM prompt.
+- `packages/mem` owns storage, indexing, retrieval, graph, fusion, scoring, forgetting, provenance and primitive memory types. It must not depend on `@so-mind/agent`, orchestration, identities/role policy, a specific model gateway, or an LLM prompt.
 - `packages/agent` owns identity, authorization, session capture, model-assisted distillation, profiles, lessons, knowledge ingestion, source scoping, context assembly and integration adapters.
 - The local Python scheduler is a consumer of the facade, not a privileged second memory engine. It must not query memory tables directly or invent another ACL evaluator.
 - The scheduler contains a local prototype; the remaining package directories currently contain placeholders. Do not assume a complete UI, scheduler, proxy, benchmark suite, or Claude Code package exists. Hook adapters and the local playground HTTP service do exist in the agent package.
@@ -51,14 +51,14 @@ Paths in a package-scoped row are relative to that package's `src/`. Inspect exp
 
 ## 5. Configuration and compatibility
 
-- Gateway config is centralized in `resolveGatewayConfig()`. Common `baseUrl`, `token`, `relayPath` and per-lane `proxyPath`, `model`, `timeoutMs` belong there. Retain direct constructors, explicit lane overrides and legacy environment aliases. Prefer `SO_MEMORY_GATEWAY_BASE_URL` / `SO_MEMORY_GATEWAY_TOKEN`.
+- Gateway config is centralized in `resolveGatewayConfig()`. Common `baseUrl`, `token`, `relayPath` and per-lane `proxyPath`, `model`, `timeoutMs` belong there. Retain direct constructors, explicit lane overrides and legacy environment aliases. Prefer `SO_MIND_GATEWAY_BASE_URL` / `SO_MIND_GATEWAY_TOKEN`.
 - Precedence: explicit lane options and shared code config > environment > persisted chat settings > defaults. Do not persist gateway secrets. Preserve opt-in/out behavior and vectorless operation.
 - Maintain public ESM/CJS exports, declaration builds and existing APIs. Follow current TypeScript strictness, local conventions, import extensions and error classes. Avoid broad new dependencies, unrelated reformatting or hidden breaking changes.
 - Do not turn a placeholder backend into a fake success; return/throw an honest unsupported result where implementation is absent.
 
 ## 6. Build, test, and review
 
-- Use Python >=3.10 for scheduler; check with `PYTHONPATH=src python3 -m so_sched.cli --help` from its package. Use Node >=22.5 for the TypeScript kernel, pnpm 9, and build `@so-memory/mem` before `@so-memory/agent`.
+- Use Python >=3.10 for scheduler; check with `PYTHONPATH=src python3 -m so_sched.cli --help` from its package. Use Node >=22.5 for the TypeScript kernel, pnpm 9, and build `@so-mind/mem` before `@so-mind/agent`.
 - The current development snapshot does not track a workspace manifest or original regression tests. For local workspace builds, follow the [README quickstart](README.md#quickstart); if the manifest has since been added, use it. Do not claim full monorepo or regression-suite success while packages/tests are absent.
 - Run package `build` and `typecheck` for affected packages; run real test suites when present. Use isolated temp DBs, public entry points, fake fetch or loopback in tests. Do not use real credentials, live production gateways or the user's personal memory store for tests.
 - For ACL changes, test owner/non-owner, private/team/task/restricted, missing IDs, session narrowing, prefilter superset and final filtering. For storage changes, test rollback, replay, close/reopen, and deletion. For gateway changes, test config precedence, disabled lanes and failure/degradation.
@@ -68,3 +68,7 @@ Paths in a package-scoped row are relative to that package's `src/`. Inspect exp
 ## 7. Scheduler and future distributed workflow contracts
 
 When evolving the local scheduler or implementing distributed orchestration, preserve the separation between a reusable context recipe, its task-specific snapshot, a permission-checked pull, and an execution attempt. A task plan does not confer visibility. Resolve authorization at pull time; validate state transitions deterministically, retain reasons, use explicit human consent, and treat lease expiry as uncertainty rather than proof an executor has stopped. Enforce write concurrency at the execution boundary. Do not equate a model recommendation with authorization or a successful dispatch.
+
+## Naming and migration
+
+Use SoMind / `so-mind` and `@so-mind/*` for new code, `SO_MIND_*` for configuration. Preserve old environment aliases and existing legacy store paths; never move a database or generate another identity merely because of the rename. Both preview headers must enforce the same read-only restriction.

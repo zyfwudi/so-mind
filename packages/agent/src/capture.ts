@@ -6,7 +6,7 @@ import {
   TextLoader,
   defaultModalityRegistry,
   sha256Fingerprint,
-} from '@so-memory/mem';
+} from '@so-mind/mem';
 
 /**
  * Write-side dedup — a fingerprint-window cache. `agentId + content prefix` is

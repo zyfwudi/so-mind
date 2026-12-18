@@ -1,4 +1,4 @@
-import type { DocumentInterface } from '@so-memory/mem';
+import type { DocumentInterface } from '@so-mind/mem';
 
 /**
  * Category of a distilled L1 fact. Drives downstream weighting and, later,

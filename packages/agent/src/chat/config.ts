@@ -33,7 +33,7 @@ function locksOf(e: Env): ChatEnvLocks {
   };
 }
 
-// `withProfile` fills `SO_MEMORY_CHAT` from `SO_MEMORY_PROFILE`, so a profile pins the switch
+// `withProfile` fills `SO_MIND_CHAT` from `SO_MIND_PROFILE`, so a profile pins the switch
 // the same way setting the variable by hand does.
 export function chatEnvLocks(env: Env = process.env): ChatEnvLocks {
   return locksOf(withProfile(env));
@@ -73,7 +73,7 @@ export function resolveChat(
 
 /**
  * Environment-only variant, kept for callers that have no store directory.
- * `SO_MEMORY_CHAT=gateway` turns the gateway chat model on; unset or anything
+ * `SO_MIND_CHAT=gateway` turns the gateway chat model on; unset or anything
  * else is off.
  */
 export function resolveChatFromEnv(env: Env = process.env, gateway?: GatewayConfig): ChatModel | undefined {

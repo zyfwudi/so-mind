@@ -8,7 +8,7 @@ import type {
   AgentRememberInput,
 } from './types.js';
 import { DRAFT_METADATA_KEY, KIND_PROFILE, KIND_SESSION_RAW } from './types.js';
-import { sha256Fingerprint } from '@so-memory/mem';
+import { sha256Fingerprint } from '@so-mind/mem';
 import type { InjectionSettings } from '../injection-settings.js';
 import {
   type DocumentInterface,
@@ -23,7 +23,7 @@ import {
   LayeredMemory,
   GRAPH_STUB_METADATA_KEY,
   PRINCIPALS_METADATA_KEY,
-} from '@so-memory/mem';
+} from '@so-mind/mem';
 import {
   type HydrateDeps,
   type HydrateFullOptions,

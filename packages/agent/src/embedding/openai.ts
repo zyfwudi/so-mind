@@ -3,7 +3,7 @@ import {
   type EmbedderResponse,
   type Embedder,
   type HttpEmbedderOptions,
-} from '@so-memory/mem';
+} from '@so-mind/mem';
 
 /**
  * Why this lives in the agent layer and not the kernel: OpenAI's wire format is

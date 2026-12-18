@@ -1,4 +1,4 @@
-import type { MemoryTrack, RetrievalExplain, StreamKind } from '@so-memory/mem';
+import type { MemoryTrack, RetrievalExplain, StreamKind } from '@so-mind/mem';
 
 /** Retrieval arms a playground recall can toggle. Mirrors the kernel's `StreamKind`. */
 export type PlaygroundArm = StreamKind;

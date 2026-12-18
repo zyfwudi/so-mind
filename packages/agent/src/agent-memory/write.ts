@@ -33,7 +33,7 @@ import {
   sha256Fingerprint,
   upsertEdges,
   upsertNodes,
-} from '@so-memory/mem';
+} from '@so-mind/mem';
 import { type UnifiedMemory, hydrateShallow } from '../unified.js';
 import {
   type CaptureAssetOptions,

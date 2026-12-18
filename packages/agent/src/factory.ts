@@ -28,7 +28,7 @@ import {
   type TextSplitter,
   type TokenizerOptions,
   type VectorStore,
-} from '@so-memory/mem';
+} from '@so-mind/mem';
 import {
   AgentMemory,
   type PersonaSummarizer,
@@ -60,7 +60,7 @@ import {
 import { makeEntityExtractor } from './entity-extract-llm.js';
 import type { FactExtractor } from './structured-fact.js';
 import {
-  CJK_SEGMENTER_ENV,
+  CJK_SEGMENTER_ENV, readMindEnv,
   type StorageMode,
   resolveAgentId,
   resolveStorePath,
@@ -104,13 +104,13 @@ export interface ManagedMemoryOptions<M extends Record<string, unknown> = Record
   /**
    * Directory-or-file path for the SQLite database(s). Parent dir is created.
    * Optional: when omitted, resolved from `storage` (defaults to the global
-   * store at `$SO_MEMORY_DIR` or `~/.so-memory/memory.db`).
+   * store at `$SO_MIND_DIR` or `~/.so-mind/memory.db`).
    */
   dbPath?: string;
   /**
    * Storage location strategy, used only when `dbPath` is omitted.
    *   - `mode: 'global'` (default): one store shared across projects.
-   *   - `mode: 'project'`: a store under `<cwd>/.so-memory/` that travels with
+   *   - `mode: 'project'`: a store under `<cwd>/.so-mind/` that travels with
    *     the repo.
    *   - `dir`: explicit store directory, highest precedence.
    */
@@ -129,7 +129,7 @@ export interface ManagedMemoryOptions<M extends Record<string, unknown> = Record
    *   - **`EmbeddingConfig`** — configure the built-in OpenAI (or compatible)
    *     remote provider. With no resolvable key it degrades to vectorless too.
    *   - **`GatewayEmbeddingConfig`** (`{ provider: 'gateway' }`) — the internal
-   *     embedding gateway. Reads `SO_MEMORY_EMBED_*` from the environment; the
+   *     embedding gateway. Reads `SO_MIND_EMBED_*` from the environment; the
    *     backend relay supplies the token cookie, so it needs no local credential
    *     and never degrades to vectorless.
    *   - **`Embedder` instance** — bring your own (local, on-device, custom, or a
@@ -345,7 +345,7 @@ export async function createManagedMemory<
     recordManager: store.recordManager,
     stats: store.stats,
     docStore: store.docStore as DocStore<M>,
-    // Explicit option wins; otherwise `SO_MEMORY_RERANKER=gateway` opts in (default off).
+    // Explicit option wins; otherwise `SO_MIND_RERANKER=gateway` opts in (default off).
     reranker: opts.reranker ?? resolveRerankerFromEnv<M>(process.env, opts.gateway),
     hydeGenerator: opts.hydeGenerator,
     splitter: conversationSplitter,
@@ -425,7 +425,7 @@ export async function createManagedAgentMemory<
      * carries no built-in HTTP chat client — the shell injects a concrete
      * `ChatModel` (the proxy adapts its upstream client; the Claude Code hook may
      * pass its own). `false` → deterministic degrade; omitted → the gateway when
-     * `SO_MEMORY_CHAT=gateway`, otherwise the same degrade. Explicit
+     * `SO_MIND_CHAT=gateway`, otherwise the same degrade. Explicit
      * `summarizer`/`personaSummarizer` win over the chat-derived ones.
      */
     chat?: false | ChatModel;
@@ -533,7 +533,7 @@ export async function openProjectMemory<
   const userId = rest.userId ?? resolveUserId(storageOpts);
   const { agent, managed } = await createManagedAgentMemory<M>({
     // Shell default: real CJK word segmentation (bigram when jieba is absent).
-    chineseSegmenter: resolveShellSegmenter(process.env[CJK_SEGMENTER_ENV]),
+    chineseSegmenter: resolveShellSegmenter(readMindEnv(CJK_SEGMENTER_ENV)),
     ...rest,
     storage: storageOpts,
     agentId,
@@ -544,7 +544,7 @@ export async function openProjectMemory<
   return { agent, managed, agentId, userId, dbPath };
 }
 
-/** `SO_MEMORY_CJK_SEGMENTER`: `bigram` opts out; anything else (incl. unset) → jieba. */
+/** `SO_MIND_CJK_SEGMENTER`: `bigram` opts out; anything else (incl. unset) → jieba. */
 export function resolveShellSegmenter(value: string | undefined): 'jieba' | false {
   return (value ?? '').trim().toLowerCase() === 'bigram' ? false : 'jieba';
 }
@@ -556,7 +556,7 @@ export function resolveShellSegmenter(value: string | undefined): 'jieba' | fals
  */
 function writeGitignore(storeDir: string): void {
   try {
-    writeFileSync(join(storeDir, '.gitignore'), '# so-memory store — do not commit\n*\n', {
+    writeFileSync(join(storeDir, '.gitignore'), '# so-mind store — do not commit\n*\n', {
       flag: 'wx',
     });
   } catch {

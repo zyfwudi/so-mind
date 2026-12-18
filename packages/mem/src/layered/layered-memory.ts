@@ -14,7 +14,7 @@ import { readTrack } from '../track.js';
  * layer, and optionally attaches drill-down evidence.
  *
  * It is pure logic — no IO, no LLM, no agent/session identity. Those live in
- * `@so-memory/agent`, which now delegates its layer handling here rather than
+ * `@so-mind/agent`, which now delegates its layer handling here rather than
  * reimplementing it.
  *
  * Composition (not inheritance) mirrors `Memory` itself: the underlying kernel

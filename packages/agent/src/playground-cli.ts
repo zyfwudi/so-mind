@@ -1,3 +1,4 @@
+import { readMindEnv } from './env.js';
 import { DEFAULT_PLAYGROUND_PORT, isLoopbackHost, startPlayground } from './playground/start.js';
 
 function parseFlags(args: string[]): Record<string, string> {
@@ -17,28 +18,28 @@ function parseFlags(args: string[]): Record<string, string> {
   return flags;
 }
 
-const USAGE = `so-memory-playground — local recall playground API for @so-memory/panel
+const USAGE = `so-mind-playground — local recall playground API for @so-mind/panel
 
 Usage:
-  so-memory-playground [flags]
+  so-mind-playground [flags]
 
 Flags:
   --port <n>        Listen port (default ${DEFAULT_PLAYGROUND_PORT})
   --host <addr>     Bind address (default 127.0.0.1)
-  --store-dir <dir> Store directory (default ~/.so-memory). Use a scratch dir to keep
+  --store-dir <dir> Store directory (default ~/.so-mind). Use a scratch dir to keep
                     experiments apart from real memory.
   --storage <mode>  'global' (default) or 'project'
   --origin <url>    Extra browser origin to allow (repeatable via comma list)
 
 Env:
-  SO_MEMORY_PLAYGROUND_TOKEN   Require 'Authorization: Bearer <token>' on /api/*
-  SO_MEMORY_SCHEDULER_TOKEN    Second token for the scheduler: may only call POST /api/recall,
+  SO_MIND_PLAYGROUND_TOKEN   Require 'Authorization: Bearer <token>' on /api/*
+  SO_MIND_SCHEDULER_TOKEN    Second token for the scheduler: may only call POST /api/recall,
                                and is the only one allowed to recall as another member
-  SO_MEMORY_EMBEDDER           gateway (default when unset) | openai | none (vectorless).
+  SO_MIND_EMBEDDER           gateway (default when unset) | openai | none (vectorless).
                                A gateway failure falls back to vectorless and retries after 30s.
 
 Security: binds to 127.0.0.1 and, without a token, has NO authentication. Binding
-any other address requires SO_MEMORY_PLAYGROUND_TOKEN; it is refused otherwise.
+any other address requires SO_MIND_PLAYGROUND_TOKEN; it is refused otherwise.
 `;
 
 async function main(): Promise<void> {
@@ -47,12 +48,12 @@ async function main(): Promise<void> {
     process.stdout.write(USAGE);
     return;
   }
-  const token = process.env.SO_MEMORY_PLAYGROUND_TOKEN || undefined;
-  const schedulerToken = process.env.SO_MEMORY_SCHEDULER_TOKEN || undefined;
+  const token = readMindEnv('SO_MIND_PLAYGROUND_TOKEN') || undefined;
+  const schedulerToken = readMindEnv('SO_MIND_SCHEDULER_TOKEN') || undefined;
   const host = flags.host ?? '127.0.0.1';
   if (!isLoopbackHost(host) && !token) {
     process.stderr.write(
-      'refusing to bind a non-loopback address without SO_MEMORY_PLAYGROUND_TOKEN\n',
+      'refusing to bind a non-loopback address without SO_MIND_PLAYGROUND_TOKEN\n',
     );
     process.exit(1);
   }
@@ -68,10 +69,10 @@ async function main(): Promise<void> {
     ...(token ? { token } : {}),
     ...(schedulerToken ? { schedulerToken } : {}),
     allowedOrigins: [...DEFAULT_PANEL_ORIGINS, ...extraOrigins],
-    log: (m) => process.stderr.write(`so-memory-playground: ${m}\n`),
+    log: (m) => process.stderr.write(`so-mind-playground: ${m}\n`),
   });
   process.stderr.write(
-    `so-memory-playground: ${running.url}  store=${running.dbPath}  ` +
+    `so-mind-playground: ${running.url}  store=${running.dbPath}  ` +
       `vector=${running.vectorEnabled ? 'on' : 'off (FTS + graph only)'}  auth=${token ? 'token' : 'none'}\n`,
   );
   const stop = () => void running.close().finally(() => process.exit(0));
@@ -81,7 +82,7 @@ async function main(): Promise<void> {
 
 main().catch((err) => {
   process.stderr.write(
-    `so-memory-playground: ${err instanceof Error ? err.message : String(err)}\n`,
+    `so-mind-playground: ${err instanceof Error ? err.message : String(err)}\n`,
   );
   process.exit(1);
 });

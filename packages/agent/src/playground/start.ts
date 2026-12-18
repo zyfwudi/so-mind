@@ -1,6 +1,6 @@
 import type { Server } from 'node:http';
 import { dirname } from 'node:path';
-import { EMBEDDER_ENV, PROFILE_ENV, parseProfile } from '../env.js';
+import { EMBEDDER_ENV, PROFILE_ENV, parseProfile, readMindEnv } from '../env.js';
 import {
   type EmbedderChoice,
   type GatewayEmbeddingConfig,
@@ -14,16 +14,16 @@ import { Playground } from './playground.js';
 import { createPlaygroundServer } from './server.js';
 
 export const DEFAULT_PLAYGROUND_PORT = 8787;
-/** Vite dev server for @so-memory/panel; the only browser origin allowed by default. */
+/** Vite dev server for @so-mind/panel; the only browser origin allowed by default. */
 export const DEFAULT_PANEL_ORIGINS = ['http://localhost:5173', 'http://127.0.0.1:5173'] as const;
 
 export interface StartPlaygroundOptions {
-  /** Store location: `'global'` (default, `~/.so-memory`) or `'project'` (`<cwd>/.so-memory`). */
+  /** Store location: `'global'` (default, `~/.so-mind`) or `'project'` (`<cwd>/.so-mind`). */
   storage?: 'global' | 'project';
   /** Explicit store directory; highest precedence. Use a scratch dir to keep experiments apart. */
   storeDir?: string;
   cwd?: string;
-  /** Embedder lane. Default: `SO_MEMORY_EMBEDDER`, unset → gateway (see `resolvePlaygroundEmbedder`). */
+  /** Embedder lane. Default: `SO_MIND_EMBEDDER`, unset → gateway (see `resolvePlaygroundEmbedder`). */
   embedder?: EmbedderChoice;
   /** Shared model gateway settings (distinct from the playground API token). */
   gateway?: GatewayConfig;
@@ -60,7 +60,7 @@ export function isLoopbackHost(host: string): boolean {
  * gateway: the playground exists to tune hybrid retrieval, so it starts with the
  * vector arm and falls back to vectorless on transport failure (`withDegrade`).
  * Any other unrecognised value (e.g. `none`) opts out to the vectorless lane.
- * An explicit `SO_MEMORY_PROFILE=local` is also an opt-out, so the profile means the same here
+ * An explicit `SO_MIND_PROFILE=local` is also an opt-out, so the profile means the same here
  * as in the shells; `profile` is the raw variable, not the parsed value.
  */
 export function resolvePlaygroundEmbedder(
@@ -105,7 +105,7 @@ export async function startPlayground(
   const choice =
     opts.embedder ??
     (opts.gateway?.embedding?.enabled === undefined
-      ? resolvePlaygroundEmbedder(process.env[EMBEDDER_ENV], process.env[PROFILE_ENV])
+      ? resolvePlaygroundEmbedder(readMindEnv(EMBEDDER_ENV), readMindEnv(PROFILE_ENV))
       : opts.gateway.embedding.enabled ? 'gateway' : false);
   const embedding: false | EmbeddingConfig | GatewayEmbeddingConfig =
     choice === 'gateway' ? { provider: 'gateway' } : choice === 'openai' ? {} : false;

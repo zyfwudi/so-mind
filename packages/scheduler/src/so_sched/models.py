@@ -59,7 +59,7 @@ class Task:
     parent_task_id: str | None = None
     status: TaskStatus = "pending_confirm"
     assigned_user_id: str | None = None
-    # so-memory taskId used for the ACL `task` channel once the assignee is confirmed.
+    # so-mind taskId used for the ACL `task` channel once the assignee is confirmed.
     memory_task_id: str | None = None
     recommendations: list[Recommendation] = field(default_factory=list)
     auto_dispatch: bool = False
@@ -91,7 +91,7 @@ class Assignment:
 
 @dataclass
 class Member:
-    """Maps a person to the so-memory agent whose view stands for them."""
+    """Maps a person to the so-mind agent whose view stands for them."""
 
     user_id: str
     agent_id: str

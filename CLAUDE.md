@@ -1,4 +1,4 @@
-# Claude Code — so-memory
+# Claude Code — SoMind
 
 @AGENTS.md
 

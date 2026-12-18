@@ -16,7 +16,7 @@ import {
   recordAudit,
   supersedePairsBySource,
   sweep,
-} from '@so-memory/mem';
+} from '@so-mind/mem';
 import { hydrateShallow } from '../unified.js';
 import {
   type MaintenanceReport,

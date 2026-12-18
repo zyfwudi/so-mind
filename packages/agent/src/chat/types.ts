@@ -3,7 +3,7 @@
  * embedding is a retrieval-quality concern and lives in the kernel; chat
  * distillation (episode / persona summaries, cross-session reflection) is an
  * agent-layer concern (CLAUDE.md: "内核永不见 LLM"), so this seam never enters
- * `@so-memory/mem`.
+ * `@so-mind/mem`.
  */
 export interface ChatMessage {
   role: 'system' | 'user' | 'assistant';

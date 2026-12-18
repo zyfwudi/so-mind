@@ -1,8 +1,8 @@
-import type { Reranker } from '@so-memory/mem';
+import type { Reranker } from '@so-mind/mem';
 import { resolveGatewayConfig, type GatewayConfig } from '../gateway/config.js';
 import { GatewayReranker } from './gateway.js';
 
-/** Gateway reranking remains opt-in (config or SO_MEMORY_RERANKER). */
+/** Gateway reranking remains opt-in (config or SO_MIND_RERANKER). */
 export function resolveRerankerFromEnv<M extends Record<string, unknown>>(
   env: Record<string, string | undefined> = process.env,
   gateway?: GatewayConfig,

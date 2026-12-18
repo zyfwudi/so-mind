@@ -32,7 +32,7 @@ BASE_ENV = ("PATH", "HOME", "USER", "LANG", "LC_ALL", "TMPDIR", "TERM")
 _MODEL = re.compile(r"[A-Za-z0-9][A-Za-z0-9._:/@-]{0,99}")
 _ENV_NAME = re.compile(r"[A-Za-z_][A-Za-z0-9_]{0,63}")
 # The scheduler's and the memory agent's own credentials never reach an executor.
-RESERVED_ENV_PREFIXES = ("SO_SCHED_", "SO_MEMORY_")
+RESERVED_ENV_PREFIXES = ("SO_SCHED_", "SO_MIND_", "SO_MEMORY_")
 MAX_ENV = 32
 
 
@@ -109,7 +109,7 @@ def _check_env(env: Any) -> str | None:
         if not isinstance(name, str) or not _ENV_NAME.fullmatch(name):
             return "env entries must be variable names"
         if name.upper().startswith(RESERVED_ENV_PREFIXES):
-            return f"env may not pass {name}: it is reserved for so-memory"
+            return f"env may not pass {name}: it is reserved for so-mind"
     return None
 
 

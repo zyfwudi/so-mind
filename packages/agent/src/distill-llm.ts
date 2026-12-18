@@ -1,4 +1,4 @@
-import type { DocumentInterface } from '@so-memory/mem';
+import type { DocumentInterface } from '@so-mind/mem';
 import { CHAT_TASK_MAX_TOKENS } from './chat/settings.js';
 import type { ChatModel } from './chat/types.js';
 import type {

@@ -13,7 +13,7 @@ import { errMessage, isSummaryId, readAgentId } from './helpers.js';
 import { SESSION_RECORD_PREFIX } from './types.js';
 import { AgentMemoryProject } from './project.js';
 import { AgentMemory } from '../agent-memory.js';
-import type { DocumentInterface } from '@so-memory/mem';
+import type { DocumentInterface } from '@so-mind/mem';
 import { LESSON_INPUT_MAX_FACTS } from '../distill/policy.js';
 
 export class AgentMemoryConsolidation<

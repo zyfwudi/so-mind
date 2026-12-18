@@ -55,6 +55,9 @@ export const EMBEDDER_ENV = 'SO_MEMORY_EMBEDDER' as const;
 export const EMBED_TOKEN_ENV = 'SO_MEMORY_EMBED_TOKEN' as const;
 /** Gateway (relay) origin override, e.g. `http://127.0.0.1:30001`. */
 export const EMBED_BASE_URL_ENV = 'SO_MEMORY_EMBED_BASE_URL' as const;
+/** Canonical shared gateway origin and token. EMBED_* names remain supported aliases. */
+export const GATEWAY_BASE_URL_ENV = 'SO_MEMORY_GATEWAY_BASE_URL' as const;
+export const GATEWAY_TOKEN_ENV = 'SO_MEMORY_GATEWAY_TOKEN' as const;
 /** Shared relay HTTP path; default /rest. Downstream paths are configured separately. */
 export const GATEWAY_PATH_ENV = 'SO_MEMORY_GATEWAY_PATH' as const;
 /** Downstream routes the relay receives in mcp-proxy-path. Defaults use neutral /v1 routes. */
@@ -87,6 +90,9 @@ export const RERANKER_ENV = 'SO_MEMORY_RERANKER' as const;
 export const CHAT_ENV = 'SO_MEMORY_CHAT' as const;
 /** Chat model id override; default `deepseek-v4.1-flash`. */
 export const CHAT_MODEL_ENV = 'SO_MEMORY_CHAT_MODEL' as const;
+export const CHAT_TIMEOUT_MS_ENV = 'SO_MEMORY_CHAT_TIMEOUT_MS' as const;
+export const RERANK_MODEL_ENV = 'SO_MEMORY_RERANK_MODEL' as const;
+export const RERANK_TIMEOUT_MS_ENV = 'SO_MEMORY_RERANK_TIMEOUT_MS' as const;
 
 /**
  * CJK segmentation for the shells' FTS index: `jieba` (default) or `bigram`.

@@ -1,15 +1,6 @@
 import { withBatching, type CleanTextOptions, type Embedder } from '@so-memory/mem';
-import {
-  EMBEDDER_ENV,
-  EMBED_BASE_URL_ENV,
-  EMBED_DIMENSIONS_ENV,
-  EMBED_MODEL_ENV,
-  EMBED_PROXY_PATH_ENV,
-  GATEWAY_PATH_ENV,
-  EMBED_TIMEOUT_MS_ENV,
-  EMBED_TOKEN_ENV,
-  withProfile,
-} from '../env.js';
+import { EMBEDDER_ENV, EMBED_TIMEOUT_MS_ENV, EMBED_TOKEN_ENV, withProfile } from '../env.js';
+import { resolveGatewayConfig, readGatewayPositiveInt, GATEWAY_BATCH_DEFAULTS, type GatewayConfig } from '../gateway/config.js';
 import { withInputDowngrade } from './downgrade.js';
 import {
   GATEWAY_DEFAULT_BASE_URL,
@@ -17,7 +8,6 @@ import {
   GATEWAY_DEFAULT_MCP_PROXY_PATH,
   GATEWAY_DEFAULT_MODEL,
   GATEWAY_DEFAULT_PATH,
-  GATEWAY_DEFAULT_TIMEOUT_MS,
   GatewayEmbedder,
 } from './gateway.js';
 
@@ -84,10 +74,7 @@ export const GATEWAY_DEFAULTS = {
   mcpProxyPath: GATEWAY_DEFAULT_MCP_PROXY_PATH,
   model: GATEWAY_DEFAULT_MODEL,
   dimensions: GATEWAY_DEFAULT_DIMENSIONS,
-  batchSize: 32,
-  concurrency: 8,
-  retries: 2,
-  retryDelayMs: 500,
+  ...GATEWAY_BATCH_DEFAULTS,
 } as const;
 
 /**
@@ -106,44 +93,50 @@ export const GATEWAY_DEFAULTS = {
 export function resolveGatewayEmbedder(
   config: GatewayEmbeddingConfig,
   env: Record<string, string | undefined> = process.env,
+  gateway?: GatewayConfig,
 ): Embedder {
-  // Empty string is treated as unset so `SO_MEMORY_EMBED_TOKEN=` falls back to
-  // the placeholder rather than sending `Cookie: token=`.
-  const token = config.token || env[EMBED_TOKEN_ENV];
+  // Explicit legacy options override their equivalent shared config fields.
+  const c = resolveGatewayConfig({
+    ...gateway,
+    token: config.token || gateway?.token,
+    baseUrl: config.baseUrl ?? gateway?.baseUrl,
+    relayPath: config.path ?? gateway?.relayPath,
+    fetch: config.fetch ?? gateway?.fetch,
+    embedding: {
+      ...gateway?.embedding,
+      proxyPath: config.mcpProxyPath ?? gateway?.embedding?.proxyPath,
+      model: config.model ?? gateway?.embedding?.model,
+      dimensions: config.dimensions ?? gateway?.embedding?.dimensions,
+      timeoutMs: config.timeoutMs ?? gateway?.embedding?.timeoutMs,
+      cleanText: config.cleanText ?? gateway?.embedding?.cleanText,
+      retryDelayMs: config.retryDelayMs ?? gateway?.embedding?.retryDelayMs,
+      retries: config.retries ?? gateway?.embedding?.retries,
+      concurrency: config.concurrency ?? gateway?.embedding?.concurrency,
+      batchSize: config.batchSize ?? gateway?.embedding?.batchSize,
+    },
+  }, env);
   const base = new GatewayEmbedder({
-    ...(token ? { token } : {}),
-    baseUrl: config.baseUrl ?? env[EMBED_BASE_URL_ENV] ?? GATEWAY_DEFAULTS.baseUrl,
-    path: config.path ?? (env[GATEWAY_PATH_ENV]?.trim() || GATEWAY_DEFAULTS.path),
-    mcpProxyPath:
-      config.mcpProxyPath ?? (env[EMBED_PROXY_PATH_ENV]?.trim() || GATEWAY_DEFAULTS.mcpProxyPath),
-    model: config.model ?? env[EMBED_MODEL_ENV] ?? GATEWAY_DEFAULTS.model,
-    dimensions:
-      config.dimensions ??
-      parseDimensions(env[EMBED_DIMENSIONS_ENV]) ??
-      GATEWAY_DEFAULTS.dimensions,
-    timeoutMs:
-      config.timeoutMs ??
-      parsePositiveInt(env[EMBED_TIMEOUT_MS_ENV], EMBED_TIMEOUT_MS_ENV) ??
-      GATEWAY_DEFAULT_TIMEOUT_MS,
-    ...(config.fetch ? { fetch: config.fetch } : {}),
+    token: c.token,
+    baseUrl: c.baseUrl,
+    path: c.relayPath,
+    mcpProxyPath: c.embedding.proxyPath,
+    model: c.embedding.model,
+    dimensions: c.embedding.dimensions,
+    timeoutMs: c.embedding.timeoutMs,
+    ...(c.fetch ? { fetch: c.fetch } : {}),
   });
 
   // Retries wrap only the network call; input cleaning is layered on top of
   // this by the facade so cleaning never runs once per attempt.
   const batched = withBatching(base, {
-    batchSize: config.batchSize ?? GATEWAY_DEFAULTS.batchSize,
-    concurrency: config.concurrency ?? GATEWAY_DEFAULTS.concurrency,
-    retries: config.retries ?? GATEWAY_DEFAULTS.retries,
-    retryDelayMs: config.retryDelayMs ?? GATEWAY_DEFAULTS.retryDelayMs,
+    batchSize: c.embedding.batchSize,
+    concurrency: c.embedding.concurrency,
+    retries: c.embedding.retries,
+    retryDelayMs: c.embedding.retryDelayMs,
   });
   // Outermost of the three: the gateway rejects the whole request when any input
   // is too long, so a batch-level failure must shorten every text and retry once.
   return withInputDowngrade(batched);
-}
-
-/** Parse a positive-integer dimension; warn and ignore anything else. */
-function parseDimensions(raw: string | undefined): number | undefined {
-  return parsePositiveInt(raw, EMBED_DIMENSIONS_ENV);
 }
 
 /**
@@ -153,16 +146,7 @@ function parseDimensions(raw: string | undefined): number | undefined {
 export function resolveEmbedTimeoutMs(
   env: Record<string, string | undefined> = process.env,
 ): number | undefined {
-  return parsePositiveInt(env[EMBED_TIMEOUT_MS_ENV], EMBED_TIMEOUT_MS_ENV);
-}
-
-/** Parse a positive integer from env; warn (name only, never the value) and ignore anything else. */
-function parsePositiveInt(raw: string | undefined, envName: string): number | undefined {
-  if (raw === undefined || raw.trim() === '') return undefined;
-  const n = Number(raw);
-  if (Number.isInteger(n) && n > 0) return n;
-  console.warn(`${envName} is not a positive integer — ignoring it.`);
-  return undefined;
+  return readGatewayPositiveInt(env[EMBED_TIMEOUT_MS_ENV], EMBED_TIMEOUT_MS_ENV);
 }
 
 /** Embedder lane a shell may select. `false` is the vectorless lane. */

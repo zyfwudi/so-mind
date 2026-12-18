@@ -15,6 +15,7 @@ import {
 } from '../injection-settings.js';
 import { WriteDeniedError } from '../agent-memory/types.js';
 import { chatEnvLocks, effectiveChatSettings } from '../chat/config.js';
+import type { GatewayChatConfig } from '../gateway/config.js';
 import {
   CHAT_MAX_TOKENS_MAX,
   CHAT_MAX_TOKENS_MIN,
@@ -53,6 +54,8 @@ export interface PlaygroundServerOptions {
   schedulerToken?: string;
   /** Store directory holding `config.json`. Enables `GET|PUT /api/settings/chat`. */
   storeDir?: string;
+  /** Explicit chat configuration pins these settings; no connection or credentials are exposed. */
+  gatewayChat?: GatewayChatConfig;
   /**
    * Extra browser origins allowed to call the API (e.g. the Vite dev server).
    * Requests without an `Origin` header (curl, same-origin GET) are always fine.
@@ -176,17 +179,17 @@ export function createPlaygroundServer(opts: PlaygroundServerOptions): Server {
         return send(res, 200, await opts.playground.recall(parseRecall(body)));
       }
       if (opts.storeDir && route === 'GET /api/settings/chat') {
-        return send(res, 200, chatSettingsView(opts.storeDir));
+        return send(res, 200, chatSettingsView(opts.storeDir, opts.gatewayChat));
       }
       if (opts.storeDir && route === 'PUT /api/settings/chat') {
-        const locks = chatEnvLocks();
+        const locks = chatSettingsLocks(opts.gatewayChat);
         const stored = readChatSettings(opts.storeDir);
         const body = asObject(await readJson(req));
         // A field pinned by the environment keeps its stored value, so a stale form cannot rewrite it.
         const merged = {
           enabled: locks.enabled ? stored.enabled : body.enabled,
           model: locks.model ? stored.model : body.model,
-          maxTokens: body.maxTokens,
+          maxTokens: locks.maxTokens ? stored.maxTokens : body.maxTokens,
         };
         let next: ChatSettings;
         try {
@@ -201,7 +204,7 @@ export function createPlaygroundServer(opts: PlaygroundServerOptions): Server {
           (k) => next[k] !== stored[k],
         );
         log(`chat settings saved (changed: ${changed.join(', ') || 'none'})`);
-        return send(res, 200, chatSettingsView(opts.storeDir));
+        return send(res, 200, chatSettingsView(opts.storeDir, opts.gatewayChat));
       }
       if (opts.storeDir && route === 'GET /api/settings/injection') {
         return send(res, 200, injectionSettingsView(opts.storeDir));
@@ -463,12 +466,21 @@ function injectionSettingsView(storeDir: string) {
   return { settings: readInjectionSettings(storeDir), defaults: INJECTION_DEFAULTS };
 }
 
-function chatSettingsView(storeDir: string) {
+function chatSettingsLocks(chat?: GatewayChatConfig) {
+  const locks = chatEnvLocks();
+  return {
+    enabled: locks.enabled || chat?.enabled !== undefined,
+    model: locks.model || chat?.model !== undefined,
+    maxTokens: chat?.maxTokens !== undefined,
+  };
+}
+
+function chatSettingsView(storeDir: string, chat?: GatewayChatConfig) {
   const stored = readChatSettings(storeDir);
   return {
-    effective: effectiveChatSettings(stored),
+    effective: effectiveChatSettings(stored, process.env, { chat }),
     stored,
-    locked: chatEnvLocks(),
+    locked: chatSettingsLocks(chat),
     limits: { maxTokensMin: CHAT_MAX_TOKENS_MIN, maxTokensMax: CHAT_MAX_TOKENS_MAX },
   };
 }

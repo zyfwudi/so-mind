@@ -1,12 +1,5 @@
-import {
-  CHAT_ENV,
-  CHAT_MODEL_ENV,
-  CHAT_PROXY_PATH_ENV,
-  GATEWAY_PATH_ENV,
-  EMBED_BASE_URL_ENV,
-  EMBED_TOKEN_ENV,
-  withProfile,
-} from '../env.js';
+import { CHAT_ENV, CHAT_MODEL_ENV, withProfile } from '../env.js';
+import { resolveGatewayConfig, type GatewayConfig } from '../gateway/config.js';
 import { GatewayChatModel } from './gateway.js';
 import { type ChatSettings, CHAT_SETTINGS_DEFAULTS } from './settings.js';
 import type { ChatModel } from './types.js';
@@ -50,43 +43,30 @@ export function chatEnvLocks(env: Env = process.env): ChatEnvLocks {
 export function effectiveChatSettings(
   stored: ChatSettings = CHAT_SETTINGS_DEFAULTS,
   env: Env = process.env,
+  gateway?: GatewayConfig,
 ): ChatSettings {
-  const e = withProfile(env);
-  const locks = locksOf(e);
-  return {
-    // `SO_MEMORY_CHAT` set to anything but `gateway` is an explicit "off".
-    enabled: locks.enabled
-      ? (e[CHAT_ENV] ?? '').trim().toLowerCase() === 'gateway'
-      : stored.enabled,
-    model: locks.model ? (e[CHAT_MODEL_ENV] ?? '').trim() : stored.model,
-    maxTokens: stored.maxTokens,
-  };
+  const { chat } = resolveGatewayConfig(gateway, env, stored);
+  return { enabled: chat.enabled, model: chat.model, maxTokens: chat.maxTokens };
 }
 
-/**
- * Build the gateway chat model from stored settings and the environment
- * (precedence: environment, then stored settings, then defaults). Returns
- * `undefined` when distillation is off, so a store never calls a model unless asked.
- * The relay token and origin come from the environment only.
- */
+/** Build a gateway chat model, or undefined when distillation is disabled. */
 export function resolveChat(
   stored: ChatSettings = CHAT_SETTINGS_DEFAULTS,
   env: Env = process.env,
   log?: (msg: string) => void,
+  gateway?: GatewayConfig,
 ): ChatModel | undefined {
-  const s = effectiveChatSettings(stored, env);
-  if (!s.enabled) return undefined;
-  const token = env[EMBED_TOKEN_ENV];
-  const baseUrl = env[EMBED_BASE_URL_ENV];
-  const path = env[GATEWAY_PATH_ENV]?.trim();
-  const proxyPath = env[CHAT_PROXY_PATH_ENV]?.trim();
+  const c = resolveGatewayConfig(gateway, env, stored);
+  if (!c.chat.enabled) return undefined;
   return new GatewayChatModel({
-    ...(token ? { token } : {}),
-    ...(baseUrl ? { baseUrl } : {}),
-    ...(path ? { path } : {}),
-    ...(proxyPath ? { proxyPath } : {}),
-    model: s.model,
-    maxTokens: s.maxTokens,
+    token: c.token,
+    baseUrl: c.baseUrl,
+    path: c.relayPath,
+    proxyPath: c.chat.proxyPath,
+    model: c.chat.model,
+    maxTokens: c.chat.maxTokens,
+    timeoutMs: c.chat.timeoutMs,
+    ...(c.fetch ? { fetch: c.fetch } : {}),
     ...(log ? { log } : {}),
   });
 }
@@ -96,6 +76,6 @@ export function resolveChat(
  * `SO_MEMORY_CHAT=gateway` turns the gateway chat model on; unset or anything
  * else is off.
  */
-export function resolveChatFromEnv(env: Env = process.env): ChatModel | undefined {
-  return resolveChat(CHAT_SETTINGS_DEFAULTS, env);
+export function resolveChatFromEnv(env: Env = process.env, gateway?: GatewayConfig): ChatModel | undefined {
+  return resolveChat(CHAT_SETTINGS_DEFAULTS, env, undefined, gateway);
 }

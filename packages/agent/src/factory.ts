@@ -49,6 +49,7 @@ import { OpenAIEmbedder } from './embedding/openai.js';
 import { withPrewarm } from './embedding/prewarm.js';
 import { withDegrade } from './embedding/degrade.js';
 import { resolveRerankerFromEnv } from './rerank/config.js';
+import { resolveGatewayConfig, type GatewayConfig } from './gateway/config.js';
 import {
   type ReflectionExtractor,
   makeFactExtractor,
@@ -123,8 +124,8 @@ export interface ManagedMemoryOptions<M extends Record<string, unknown> = Record
    *     API key is available (`OPENAI_API_KEY`), else **degrade to a vectorless
    *     lane** (no embedder at all). Detection never downloads a local model
    *     and never throws on a missing key. It also
-   *     never probes the gateway env — that lane is opt-in only, so a stray
-   *     `SO_MEMORY_EMBED_TOKEN` cannot silently change which provider runs.
+   *     never probes the gateway env unless a shared gateway config is supplied.
+   *     A stray token cannot silently change which provider runs.
    *   - **`EmbeddingConfig`** — configure the built-in OpenAI (or compatible)
    *     remote provider. With no resolvable key it degrades to vectorless too.
    *   - **`GatewayEmbeddingConfig`** (`{ provider: 'gateway' }`) — the internal
@@ -142,6 +143,8 @@ export interface ManagedMemoryOptions<M extends Record<string, unknown> = Record
    *     live without touching any native vector binary.
    */
   embedding?: false | Embedder | EmbeddingConfig | GatewayEmbeddingConfig;
+  /** Shared gateway config; individual embedding/chat/reranker options still win. */
+  gateway?: GatewayConfig;
 
   /**
    * Degrade to the vectorless lane when the embedding backend is unreachable.
@@ -343,7 +346,7 @@ export async function createManagedMemory<
     stats: store.stats,
     docStore: store.docStore as DocStore<M>,
     // Explicit option wins; otherwise `SO_MEMORY_RERANKER=gateway` opts in (default off).
-    reranker: opts.reranker ?? resolveRerankerFromEnv<M>(),
+    reranker: opts.reranker ?? resolveRerankerFromEnv<M>(process.env, opts.gateway),
     hydeGenerator: opts.hydeGenerator,
     splitter: conversationSplitter,
     rankerWeights: opts.rankerWeights,
@@ -444,7 +447,12 @@ export async function createManagedAgentMemory<
   // Settings live beside the db, so the shells, the playground and the panel all read the same file.
   const chat =
     opts.chat === undefined
-      ? resolveChat(readChatSettings(dirname(opts.dbPath ?? resolveStorePath(opts.storage))))
+      ? resolveChat(
+          readChatSettings(dirname(opts.dbPath ?? resolveStorePath(opts.storage))),
+          process.env,
+          undefined,
+          opts.gateway,
+        )
       : resolveChatModel(opts.chat);
   // Chat-derived seams, overridden by any explicit callback the caller passed.
   const personaSummarizer =
@@ -588,7 +596,13 @@ interface ResolvedEmbedder {
 function resolveEmbedder<M extends Record<string, unknown>>(
   opts: ManagedMemoryOptions<M>,
 ): ResolvedEmbedder {
-  const embedding = opts.embedding;
+  // Preserve legacy auto-detection without gateway config. A configured lane
+  // opts in explicitly, and legacy embedding / false / custom instances win.
+  const selected = opts.embedding === undefined && opts.gateway &&
+    resolveGatewayConfig(opts.gateway).embedding.enabled;
+  const embedding = opts.embedding ??
+    (selected ? { provider: 'gateway' as const }
+      : opts.gateway?.embedding?.enabled === false ? false : undefined);
 
   // Vectorless lane: no embedder at all. The kernel treats a missing
   // embedder + vectorStore as "the vector arm does not exist", so there is
@@ -604,13 +618,14 @@ function resolveEmbedder<M extends Record<string, unknown>>(
     return { embedder: embedding, vectorEnabled: true };
   }
 
-  // Internal gateway — opt-in via an explicit `{ provider: 'gateway' }`, never
-  // by env detection (see the `embedding` doc comment). No local credential is
-  // needed: the backend relay substitutes the `{{ulp_token}}` cookie, so this
-  // lane never degrades.
+  // Gateway — opt-in through the shared gateway config or an explicit
+  // `{ provider: 'gateway' }`. A compatible relay may supply the token cookie,
+  // so a local credential is not required.
   if (isGatewayConfig(embedding)) {
     return {
-      embedder: finishEmbedder(resolveGatewayEmbedder(embedding), embedding),
+      embedder: finishEmbedder(resolveGatewayEmbedder(embedding, process.env, opts.gateway), {
+        cleanText: embedding.cleanText ?? opts.gateway?.embedding?.cleanText,
+      }),
       vectorEnabled: true,
     };
   }

@@ -8,6 +8,7 @@ import {
 } from '../embedding/config.js';
 import { type EmbeddingConfig, openProjectMemory } from '../factory.js';
 import type { AgentMemory } from '../agent-memory.js';
+import type { GatewayConfig } from '../gateway/config.js';
 import { MemoryBrowser } from './memories.js';
 import { Playground } from './playground.js';
 import { createPlaygroundServer } from './server.js';
@@ -24,6 +25,8 @@ export interface StartPlaygroundOptions {
   cwd?: string;
   /** Embedder lane. Default: `SO_MEMORY_EMBEDDER`, unset → gateway (see `resolvePlaygroundEmbedder`). */
   embedder?: EmbedderChoice;
+  /** Shared model gateway settings (distinct from the playground API token). */
+  gateway?: GatewayConfig;
   port?: number;
   /** Default `127.0.0.1`. Binding anything else requires a `token` (throws otherwise). */
   host?: string;
@@ -101,11 +104,14 @@ export async function startPlayground(
 
   const choice =
     opts.embedder ??
-    resolvePlaygroundEmbedder(process.env[EMBEDDER_ENV], process.env[PROFILE_ENV]);
+    (opts.gateway?.embedding?.enabled === undefined
+      ? resolvePlaygroundEmbedder(process.env[EMBEDDER_ENV], process.env[PROFILE_ENV])
+      : opts.gateway.embedding.enabled ? 'gateway' : false);
   const embedding: false | EmbeddingConfig | GatewayEmbeddingConfig =
     choice === 'gateway' ? { provider: 'gateway' } : choice === 'openai' ? {} : false;
   const { agent, managed, dbPath } = await openProjectMemory({
     embedding,
+    ...(opts.gateway ? { gateway: opts.gateway } : {}),
     ...(opts.cwd ? { cwd: opts.cwd } : {}),
     ...(opts.storage ? { storage: opts.storage } : {}),
     ...(opts.storeDir ? { storeDir: opts.storeDir } : {}),
@@ -119,6 +125,7 @@ export async function startPlayground(
     playground,
     memories: new MemoryBrowser(agent, managed, dbPath),
     storeDir: dirname(dbPath),
+    ...(opts.gateway?.chat ? { gatewayChat: opts.gateway.chat } : {}),
     ...(opts.token ? { token: opts.token } : {}),
     ...(opts.schedulerToken ? { schedulerToken: opts.schedulerToken } : {}),
     allowedOrigins: opts.allowedOrigins ?? DEFAULT_PANEL_ORIGINS,

@@ -22,6 +22,7 @@ export * from './hooks/transcript.js';
 export { buildTurnContent } from './hooks/turn-capture.js';
 export * from './knowledge/index.js';
 export * from './env.js';
+export * from './gateway/config.js';
 export * from './factory.js';
 export * from './maintenance.js';
 export * from './playground/index.js';

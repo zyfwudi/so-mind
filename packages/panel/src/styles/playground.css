@@ -1,0 +1,410 @@
+/* Page frame used by the recall lab (its content is a long document, not a workspace). */
+.page-head h1 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: var(--text-2xl);
+  letter-spacing: -0.02em;
+}
+.moat-badge {
+  font-size: var(--text-xs);
+  font-weight: 600;
+  color: var(--warning);
+  background: color-mix(in srgb, var(--warning) 14%, transparent);
+  border-radius: var(--radius-sm);
+  padding: 1px 7px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.page-sub {
+  margin: var(--space-2) 0 var(--space-5);
+  color: var(--fg-muted);
+  max-width: 62ch;
+}
+.empty {
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--radius-lg);
+  padding: var(--space-6);
+  color: var(--fg-muted);
+  text-align: center;
+}
+
+/* --- Recall Playground --- */
+.pg-grid {
+  display: grid;
+  grid-template-columns: 340px minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+.pg-side,
+.pg-main {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+.pg-card {
+  background: var(--surface-raised);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.pg-card h2 {
+  margin: 0;
+  font-size: 14px;
+}
+.pg-banner {
+  background: var(--surface-raised);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  padding: 10px 14px;
+  margin-bottom: 16px;
+  font-size: 13px;
+}
+.pg-banner-err {
+  border-color: color-mix(in srgb, var(--danger-fg) 45%, transparent);
+}
+.pg-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--fg-muted);
+  margin-right: 8px;
+}
+.pg-dot.on {
+  background: var(--success);
+}
+.pg-dot.warn {
+  background: var(--warning);
+}
+.pg-sub {
+  color: var(--fg-muted);
+  font-size: 12px;
+}
+.pg-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.pg-banner .pg-row {
+  margin-top: 8px;
+}
+.pg-spacer {
+  flex: 1;
+}
+.pg-ok {
+  color: var(--success);
+  font-size: 12px;
+}
+.pg-err {
+  color: var(--danger-fg);
+  font-size: 13px;
+}
+/* Element rules below are scoped to the recall lab so they cannot restyle other pages. */
+.pg-page code {
+  background: var(--surface-hover);
+  border-radius: 4px;
+  padding: 1px 5px;
+  font-size: 12px;
+  word-break: break-all;
+}
+.pg-page input:not([class*="soui-"]),
+.pg-page textarea:not([class*="soui-"]),
+.pg-page select {
+  background: var(--surface);
+  color: var(--fg);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  padding: 7px 9px;
+  font: inherit;
+  font-size: 13px;
+  min-width: 0;
+}
+.pg-page textarea:not([class*="soui-"]) {
+  resize: vertical;
+  width: 100%;
+}
+.pg-page button {
+  background: var(--accent-fg);
+  color: var(--accent-on);
+  border: 1px solid var(--accent-fg);
+  border-radius: var(--radius);
+  padding: 7px 14px;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+.pg-page button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.pg-page button.pg-link {
+  background: none;
+  border: none;
+  padding: 2px 4px;
+  color: var(--fg);
+  text-decoration: underline;
+  font-size: 12px;
+}
+.pg-query {
+  flex: 1;
+}
+.pg-docs {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.pg-docs li {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  align-items: flex-start;
+}
+.pg-docname {
+  font-size: 13px;
+  word-break: break-all;
+}
+.pg-badge {
+  font-size: 10px;
+  text-transform: uppercase;
+  border-radius: 4px;
+  padding: 1px 6px;
+  border: 1px solid var(--border-subtle);
+  color: var(--fg-muted);
+}
+.pg-badge.knowledge {
+  color: var(--track-knowledge);
+  border-color: color-mix(in srgb, var(--track-knowledge) 45%, transparent);
+}
+.pg-badge.episodic {
+  color: var(--track-episodic);
+  border-color: color-mix(in srgb, var(--track-episodic) 45%, transparent);
+}
+.pg-params {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 12px;
+}
+.pg-params fieldset {
+  border: 1px solid var(--border-subtle);
+  border-radius: 8px;
+  margin: 0;
+  padding: 6px 12px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 13px;
+}
+.pg-params legend {
+  color: var(--fg-muted);
+  font-size: 11px;
+  padding: 0 4px;
+}
+.pg-params label,
+.pg-params .soui-checkbox,
+.pg-params > div,
+.pg-params fieldset > div {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.pg-dim {
+  opacity: 0.5;
+}
+.pg-arm {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.pg-weight {
+  margin-left: auto;
+}
+.pg-results-head {
+  margin: 4px 0 8px;
+}
+.pg-hit {
+  background: var(--surface-raised);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  padding: 12px 16px;
+  margin-bottom: 12px;
+}
+.pg-hit header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.pg-rank {
+  color: var(--accent-fg);
+  font-weight: 700;
+}
+.pg-crumb {
+  margin-top: 8px;
+}
+.pg-text {
+  margin: 10px 0 4px;
+  font-size: 13px;
+  line-height: 1.55;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.pg-text.clamp {
+  display: -webkit-box;
+  -webkit-line-clamp: 4;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.pg-hit footer {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px dashed var(--border-subtle);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.pg-why {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+}
+.pg-chip {
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  padding: 0 8px;
+  color: var(--fg-muted);
+  font-size: 11px;
+}
+.pg-chip.hit {
+  color: var(--success);
+  border-color: color-mix(in srgb, var(--success) 45%, transparent);
+}
+.pg-weights {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 4px 16px;
+}
+.pg-wrow {
+  display: grid;
+  grid-template-columns: 82px 1fr 38px;
+  gap: 6px;
+  align-items: center;
+  font-size: 11px;
+}
+.pg-bar {
+  height: 6px;
+  background: var(--surface-hover);
+  border-radius: 3px;
+  overflow: hidden;
+}
+.pg-bar i {
+  display: block;
+  height: 100%;
+  background: var(--accent-fg);
+}
+.pg-fusion {
+  padding: 10px 16px;
+  margin-bottom: 12px;
+}
+.pg-fusion-head {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 8px;
+  font-size: 12px;
+}
+.pg-contribs {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.pg-crow {
+  display: grid;
+  grid-template-columns: 82px 110px 1fr 64px 72px;
+  gap: 8px;
+  align-items: center;
+  font-size: 11px;
+}
+@media (max-width: 960px) {
+  .pg-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* --- Controls, aligned with the design system --- */
+.pg-page input[type="file"]:not([class*="soui-"]) {
+  padding: 5px;
+  color: var(--fg-muted);
+  font-size: var(--text-sm);
+}
+.pg-page input[type="file"]:not([class*="soui-"])::file-selector-button {
+  margin-right: 10px;
+  padding: 4px 10px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  background: var(--surface-raised);
+  color: var(--fg);
+  font: inherit;
+  font-size: var(--text-sm);
+  cursor: pointer;
+}
+.pg-page input[type="file"]:not([class*="soui-"])::file-selector-button:hover {
+  background: var(--surface-hover);
+}
+.pg-page input[type="checkbox"]:not([class*="soui-"]):not(.soui-checkbox *) {
+  width: 15px;
+  height: 15px;
+  padding: 0;
+  accent-color: var(--accent-fg);
+}
+.pg-page input:not([class*="soui-"]):focus-visible,
+.pg-page textarea:not([class*="soui-"]):focus-visible,
+.pg-page select:focus-visible {
+  border-color: var(--accent-line);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+.pg-page select {
+  padding-right: 24px;
+}
+.pg-page fieldset {
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+}
+.pg-page legend {
+  padding: 0 6px;
+  color: var(--fg-faint);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.pg-page button:hover:not(:disabled):not(.pg-link) {
+  opacity: 0.86;
+}
+.pg-page .pg-card h2 {
+  font-size: var(--text-sm);
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--fg-muted);
+}
+
+.pg-page .so-input,
+.pg-page .so-textarea {
+  width: 100%;
+}
+.pg-page .so-input.pg-weight {
+  width: 64px;
+}

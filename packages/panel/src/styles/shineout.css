@@ -1,0 +1,221 @@
+/*
+ * shineout theme bridge. Every shineout style reads `var(--soui-<token>, <default>)`, so
+ * pointing the base tokens at our semantic ones (tokens.css) re-skins the whole library and
+ * follows `data-theme` with no JS. No hue: brand is the foreground colour, success/warning are
+ * greys, only danger keeps a muted red.
+ */
+:root {
+  /* brand scale = the ink: soft tints at the low end, solid foreground at 6 */
+  --soui-brand-1: var(--accent-soft);
+  --soui-brand-2: var(--surface-hover);
+  --soui-brand-3: var(--surface-active);
+  --soui-brand-4: var(--border-strong);
+  --soui-brand-5: color-mix(in srgb, var(--accent-fg) 70%, var(--surface));
+  --soui-brand-6: var(--accent-fg);
+  --soui-brand-7: color-mix(in srgb, var(--accent-fg) 86%, var(--surface));
+  --soui-brand-8: var(--accent-fg);
+  --soui-brand-9: var(--accent-fg);
+  --soui-brand-10: var(--accent-fg);
+
+  --soui-neutral-text-5: var(--fg);
+  --soui-neutral-text-4: var(--fg-muted);
+  --soui-neutral-text-3: var(--fg-faint);
+  --soui-neutral-text-2: var(--fg-faint);
+  --soui-neutral-text-1: var(--accent-on);
+  --soui-neutral-border-1: var(--border-subtle);
+  --soui-neutral-border-2: var(--border-strong);
+  --soui-neutral-fill-1: var(--surface-raised);
+  --soui-neutral-fill-2: var(--surface-sunken);
+  --soui-neutral-fill-3: var(--surface-hover);
+  --soui-neutral-fill-4: var(--surface-active);
+  --soui-neutral-fill-5: var(--fg-faint);
+  --soui-neutral-fill-6: var(--fg-faint);
+  --soui-neutral-fill-7: var(--fg-muted);
+  --soui-neutral-fill-8: var(--fg);
+  --soui-neutral-fill-9: var(--fg);
+  --soui-neutral-fill-10: var(--fg);
+  --soui-neutral-fill-11: var(--surface-sunken);
+  --soui-neutral-fill-12: var(--fg);
+
+  --soui-danger-1: var(--danger-soft);
+  --soui-danger-2: var(--danger-soft);
+  --soui-danger-3: color-mix(in srgb, var(--danger-fg) 45%, var(--surface));
+  --soui-danger-4: color-mix(in srgb, var(--danger-fg) 70%, var(--surface));
+  --soui-danger-5: color-mix(in srgb, var(--danger-fg) 85%, var(--surface));
+  --soui-danger-6: var(--danger-fg);
+  --soui-danger-7: color-mix(in srgb, var(--danger-fg) 88%, var(--fg));
+  --soui-danger-8: var(--danger-fg);
+  --soui-danger-9: var(--danger-fg);
+  --soui-danger-10: var(--danger-fg);
+
+  --soui-success-1: var(--surface-hover);
+  --soui-success-2: var(--surface-active);
+  --soui-success-5: var(--success);
+  --soui-success-6: var(--success);
+  --soui-success-7: var(--success);
+  --soui-warning-1: var(--surface-hover);
+  --soui-warning-2: var(--surface-active);
+  --soui-warning-5: var(--warning);
+  --soui-warning-6: var(--warning);
+  --soui-warning-7: var(--warning);
+
+  --soui-background-layout: var(--surface-sunken);
+  --soui-background-popup: var(--surface-raised);
+  --soui-mask-fill-1: var(--scrim);
+
+  --soui-radius-small: var(--radius-sm);
+  --soui-radius-default: var(--radius);
+  --soui-radius-large: var(--radius-lg);
+  --soui-radius-xl: var(--radius-xl);
+
+  --soui-font-12: var(--text-xs);
+  --soui-font-14: var(--text-base);
+  --soui-font-16: var(--text-md);
+  --soui-font-18: var(--text-lg);
+
+  --soui-shadow-1: var(--shadow-sm);
+  --soui-shadow-2: var(--shadow-md);
+  --soui-shadow-3: var(--shadow-md);
+
+  /* Controls keep the panel's sizes (36 / 28) instead of shineout's 32 / 24. */
+  --soui-button-height: var(--control-h);
+  --soui-button-small-height: var(--control-h-sm);
+  --soui-button-padding-x: 16px;
+  --soui-button-small-padding-x: 12px;
+  --soui-button-font-weight: 500;
+  --soui-button-small-font-weight: 500;
+  --soui-button-font-size: var(--text-base);
+  --soui-button-small-font-size: var(--text-sm);
+  /* Rows here space their buttons with `gap`; shineout's extra 8px on every sibling would double it. */
+  --soui-button-nearly-margin: 0px;
+  --soui-button-border-radius: var(--radius);
+  --soui-button-small-border-radius: var(--radius);
+  --soui-input-border-radius: var(--radius);
+  --soui-select-border-radius: var(--radius);
+  --soui-textarea-border-radius: var(--radius);
+  --soui-input-padding-x: 12px;
+  --soui-select-padding-x: 12px;
+  --soui-textarea-padding-x: 12px;
+  --soui-input-padding-y: 6px;
+  --soui-select-padding-y: 6px;
+  --soui-textarea-padding-y: 6px;
+  --soui-input-font-size: var(--text-base);
+  --soui-select-font-size: var(--text-base);
+  --soui-textarea-font-size: var(--text-base);
+}
+
+/* A bare field is as wide as a native <input> was; page rules (`.x .so-input`) widen it where they need to. */
+.so-input.soui-input {
+  width: 180px;
+}
+
+/* Single-line controls are 36px high like every other control; shineout derives ~32px from padding. */
+.so-input.soui-input,
+.so-select.soui-select-wrapper {
+  min-height: var(--control-h);
+  box-sizing: border-box;
+}
+.so-input .soui-input-wrapper-padding-box,
+.so-select .soui-select-result-wrapper {
+  min-height: calc(var(--control-h) - 2px);
+  align-items: center;
+}
+.so-input .soui-input-input {
+  font-size: var(--text-base);
+}
+
+/*
+ * The one button. shineout leaves height to padding + line-height, so size and look are set here,
+ * per variant, to match the panel: 36 / 28 high, 10px corners, a hairline border, no tinted fill.
+ * `button.so-btn.so-btn` outranks shineout's generated classes without !important.
+ */
+button.so-btn.so-btn,
+button.so-btn.so-btn + button.so-btn {
+  margin-left: 0;
+}
+button.so-btn.so-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  box-sizing: border-box;
+  height: var(--control-h);
+  padding: 0 16px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius);
+  background: var(--surface-raised);
+  box-shadow: var(--shadow-sm);
+  color: var(--fg);
+  font-size: var(--text-base);
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+}
+button.so-btn.soui-button-small {
+  height: var(--control-h-sm);
+  padding: 0 12px;
+  font-size: var(--text-sm);
+}
+button.so-btn.so-btn:hover:not(:disabled) {
+  background: var(--surface-hover);
+  border-color: var(--border-subtle);
+  color: var(--fg);
+}
+button.so-btn.so-btn:active:not(:disabled) {
+  background: var(--surface-active);
+}
+button.so-btn.so-btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+button.so-btn.so-btn-primary {
+  background: var(--accent-fg);
+  border-color: var(--accent-fg);
+  box-shadow: 0 1px 2px rgba(15, 17, 21, 0.25);
+  color: var(--accent-on);
+}
+button.so-btn.so-btn-primary:hover:not(:disabled) {
+  background: var(--accent-fg);
+  border-color: var(--accent-fg);
+  color: var(--accent-on);
+  opacity: 0.86;
+}
+button.so-btn.so-btn-primary:disabled {
+  background: transparent;
+  border-color: var(--border-strong);
+  color: var(--fg-faint);
+  opacity: 1;
+}
+
+button.so-btn.so-btn-ghost {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+  color: var(--fg-muted);
+}
+button.so-btn.so-btn-ghost:hover:not(:disabled) {
+  background: transparent;
+  border-color: transparent;
+  color: var(--fg);
+}
+
+button.so-btn.so-btn-danger {
+  color: var(--danger-fg);
+}
+button.so-btn.so-btn-danger:hover:not(:disabled) {
+  background: var(--danger-soft);
+  border-color: color-mix(in srgb, var(--danger-fg) 40%, transparent);
+  color: var(--danger-fg);
+}
+button.so-btn.so-btn-solid {
+  background: var(--danger-fg);
+  border-color: var(--danger-fg);
+  color: var(--accent-on);
+}
+button.so-btn.so-btn-solid:hover:not(:disabled) {
+  background: var(--danger-fg);
+  border-color: var(--danger-fg);
+  color: var(--accent-on);
+  opacity: 0.9;
+}

@@ -10,7 +10,7 @@ SoMind is a model-independent memory kernel plus an agent-facing memory facade. 
 - `packages/mem` owns storage, indexing, retrieval, graph, fusion, scoring, forgetting, provenance and primitive memory types. It must not depend on `@so-mind/agent`, orchestration, identities/role policy, a specific model gateway, or an LLM prompt.
 - `packages/agent` owns identity, authorization, session capture, model-assisted distillation, profiles, lessons, knowledge ingestion, source scoping, context assembly and integration adapters.
 - The local Python scheduler is a consumer of the facade, not a privileged second memory engine. It must not query memory tables directly or invent another ACL evaluator.
-- The scheduler contains a local prototype; the remaining package directories currently contain placeholders. Do not assume a complete UI, scheduler, proxy, benchmark suite, or Claude Code package exists. Hook adapters and the local playground HTTP service do exist in the agent package.
+- The scheduler contains a local prototype and the proxy implements a local OpenAI/Anthropic HTTP shell. The React/Vite panel is a frontend HTTP consumer for memory and scheduler APIs; it does not decide authorization. Other package directories currently contain placeholders. Do not assume a distributed scheduler, benchmark suite, or Claude Code package exists. Hook adapters and the local playground HTTP service do exist in the agent package.
 
 ## 2. Locate the code before changing it
 
@@ -70,5 +70,7 @@ Paths in a package-scoped row are relative to that package's `src/`. Inspect exp
 When evolving the local scheduler or implementing distributed orchestration, preserve the separation between a reusable context recipe, its task-specific snapshot, a permission-checked pull, and an execution attempt. A task plan does not confer visibility. Resolve authorization at pull time; validate state transitions deterministically, retain reasons, use explicit human consent, and treat lease expiry as uncertainty rather than proof an executor has stopped. Enforce write concurrency at the execution boundary. Do not equate a model recommendation with authorization or a successful dispatch.
 
 ## Naming and migration
+
+The proxy serves a trusted local agent: do not expose its unauthenticated endpoint to untrusted networks or callers. Keep session/workspace tags out of upstream headers, including legacy aliases.
 
 Use SoMind / `so-mind` and `@so-mind/*` for new code, `SO_MIND_*` for configuration. Preserve old environment aliases and existing legacy store paths; never move a database or generate another identity merely because of the rename. Both preview headers must enforce the same read-only restriction.

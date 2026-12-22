@@ -1,0 +1,52 @@
+{
+  "name": "@so-mind/proxy",
+  "version": "0.0.1",
+  "description": "LLM memory-injection proxy for so-mind — point your agent's baseURL here to inject relevant memory every turn and auto-capture new memory. OpenAI + Anthropic protocols, no SDK deps, SQLite-direct.",
+  "type": "module",
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "bin": {
+    "so-mind-proxy": "./dist/cli.js",
+    "so-memory-proxy": "./dist/cli.js"
+  },
+  "exports": {
+    ".": {
+      "import": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "require": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.cjs"
+      }
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "dev": "tsup --watch",
+    "build": "tsup",
+    "clean": "rm -rf dist",
+    "lint": "biome lint .",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "typecheck": "tsc --noEmit"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "tsup": "^8.3.0",
+    "typescript": "^5.6.0",
+    "vitest": "^2.1.0"
+  },
+  "dependencies": {
+    "@so-mind/agent": "workspace:*"
+  },
+  "optionalDependencies": {
+    "@node-rs/jieba": "2.0.1"
+  }
+}

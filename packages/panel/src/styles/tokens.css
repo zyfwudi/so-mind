@@ -1,0 +1,185 @@
+/*
+ * Design tokens. Business palette: pure neutral greys, black as the only accent,
+ * no hue anywhere except a muted red for destructive actions. Meaning (track,
+ * layer, state) is carried by lightness, weight and line style, not colour.
+ * Light is the default; `data-theme` (set by the toggle) overrides the OS
+ * preference, which applies only while no choice is stored.
+ *
+ * The legacy names (--bg, --panel, --accent-bg, …) stay as aliases so page
+ * stylesheets can migrate to the semantic names one at a time.
+ */
+
+:root {
+  /* type */
+  --font-sans:
+    "Inter Variable", ui-sans-serif, system-ui, -apple-system, "PingFang SC", "Noto Sans SC",
+    "Microsoft YaHei", sans-serif;
+  --font-mono: "JetBrains Mono Variable", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --text-xs: 11px;
+  --text-sm: 12.5px;
+  --text-base: 14px;
+  --text-md: 15px;
+  --text-lg: 18px;
+  --text-xl: 24px;
+  --text-2xl: 32px;
+  --leading-tight: 1.25;
+  --leading-body: 1.65;
+
+  /* space (4px grid) */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+
+  /* shape and motion */
+  --radius-sm: 6px;
+  --radius: 10px;
+  --radius-lg: 14px;
+  --radius-xl: 20px;
+  --ease: cubic-bezier(0.2, 0, 0, 1);
+  --dur-fast: 100ms;
+  --dur: 160ms;
+
+  /* layout */
+  --nav-width: 56px;
+  /* Fluid layout: floors keep today's look on a laptop, ceilings stop lines getting unreadable. */
+  --doc-width: clamp(720px, 54vw, 1180px); /* reading column inside a document pane */
+  --page-width: clamp(1040px, 80vw, 1760px); /* scrolling pages: overview, sources, settings */
+  --pane-tree: clamp(240px, 15vw, 340px); /* notes tree */
+  --pane-list: clamp(300px, 22vw, 460px); /* conversations / sources list */
+  --pane-side: clamp(280px, 18vw, 400px); /* details pane */
+  --band-h: 56px; /* shared top band: brand, search, toolbar, details heading all centre on it */
+  --gutter: 16px; /* outer edge of every pane */
+  --row-pad: 12px; /* left/right padding inside every row */
+  --tree-step: 20px; /* indent per folder level = chevron (14) + gap (6) */
+  --icon-col: 16px; /* fixed icon width so labels share one left edge */
+  --control-h: 36px;
+  --control-h-sm: 28px;
+
+  font-family: var(--font-sans);
+  font-size: var(--text-base);
+  line-height: var(--leading-body);
+}
+
+/* Light (default) */
+:root {
+  color-scheme: light;
+  --surface: #ffffff;
+  --surface-raised: #ffffff;
+  --surface-sunken: #f4f5f7;
+  --surface-hover: #eceef2;
+  --surface-active: #e3e6ec;
+  --border-subtle: #e7e9ee;
+  --border-strong: #cdd1d9;
+  --fg: #0f1115;
+  --fg-muted: #5b616d;
+  --fg-faint: #8b919c;
+  --accent-fg: #111111;
+  --accent-on: #ffffff;
+  --accent-soft: rgba(17, 17, 17, 0.07);
+  --accent-line: rgba(17, 17, 17, 0.45);
+  --success: #111111;
+  --warning: #5c5c5c;
+  --danger-fg: #b3261e;
+  --danger-soft: rgba(179, 38, 30, 0.07);
+  --track-knowledge: #111111;
+  --track-episodic: #5c5c5c;
+  --shadow-sm: 0 1px 2px rgba(15, 17, 21, 0.06);
+  --shadow-md: 0 12px 32px rgba(15, 17, 21, 0.14), 0 0 0 1px rgba(15, 17, 21, 0.06);
+  --scrim: rgba(0, 0, 0, 0.35);
+  --nav-bg: linear-gradient(180deg, #e9ecf5 0%, #eef0f6 55%, #f3f4f8 100%);
+}
+
+/* Dark */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --surface: #0e0f12;
+  --surface-raised: #15171b;
+  --surface-sunken: #0a0b0d;
+  --surface-hover: #1d2025;
+  --surface-active: #272a31;
+  --border-subtle: #23262c;
+  --border-strong: #3a3e47;
+  --fg: #f3f4f6;
+  --fg-muted: #a2a7b1;
+  --fg-faint: #6f7480;
+  --accent-fg: #f2f2f2;
+  --accent-on: #0d0d0d;
+  --accent-soft: rgba(242, 242, 242, 0.08);
+  --accent-line: rgba(242, 242, 242, 0.5);
+  --success: #f2f2f2;
+  --warning: #a3a3a3;
+  --danger-fg: #ef7b73;
+  --danger-soft: rgba(239, 123, 115, 0.1);
+  --track-knowledge: #f2f2f2;
+  --track-episodic: #a3a3a3;
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.5);
+  --shadow-md: 0 12px 32px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(255, 255, 255, 0.07);
+  --scrim: rgba(0, 0, 0, 0.6);
+  --nav-bg: linear-gradient(180deg, #16181f 0%, #12141a 55%, #0f1014 100%);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --surface: #0e0f12;
+    --surface-raised: #15171b;
+    --surface-sunken: #0a0b0d;
+    --surface-hover: #1d2025;
+    --surface-active: #272a31;
+    --border-subtle: #23262c;
+    --border-strong: #3a3e47;
+    --fg: #f3f4f6;
+    --fg-muted: #a2a7b1;
+    --fg-faint: #6f7480;
+    --accent-fg: #f2f2f2;
+    --accent-on: #0d0d0d;
+    --accent-soft: rgba(242, 242, 242, 0.08);
+    --accent-line: rgba(242, 242, 242, 0.5);
+    --success: #f2f2f2;
+    --warning: #a3a3a3;
+    --danger-fg: #ef7b73;
+    --danger-soft: rgba(239, 123, 115, 0.1);
+    --track-knowledge: #f2f2f2;
+    --track-episodic: #a3a3a3;
+    --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.5);
+    --shadow-md: 0 12px 32px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(255, 255, 255, 0.07);
+    --scrim: rgba(0, 0, 0, 0.6);
+    --nav-bg: linear-gradient(180deg, #16181f 0%, #12141a 55%, #0f1014 100%);
+  }
+}
+
+/* Legacy aliases — resolved from the semantic tokens above, so they follow the theme. */
+:root {
+  --bg: var(--surface);
+  --panel: var(--surface-raised);
+  --panel-2: var(--surface-sunken);
+  --border: var(--border-subtle);
+  --text: var(--fg);
+  --muted: var(--fg-muted);
+  --accent: var(--accent-fg);
+  --accent-bg: var(--accent-soft);
+  --accent-border: var(--accent-line);
+  --hover: var(--surface-hover);
+  --moat: var(--warning);
+  --ok: var(--success);
+  --ok-border: color-mix(in srgb, var(--success) 45%, transparent);
+  --warn: var(--warning);
+  --danger: var(--danger-fg);
+  --danger-border: color-mix(in srgb, var(--danger-fg) 45%, transparent);
+  --knowledge: var(--track-knowledge);
+  --knowledge-border: color-mix(in srgb, var(--track-knowledge) 45%, transparent);
+  --episodic: var(--track-episodic);
+  --episodic-border: color-mix(in srgb, var(--track-episodic) 45%, transparent);
+}
+
+/* Below the floors the viewport itself is the limit, so the floors give way. */
+@media (max-width: 1100px) {
+  :root {
+    --doc-width: 100%;
+    --page-width: 100%;
+  }
+}

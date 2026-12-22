@@ -155,12 +155,12 @@ flowchart LR
 
 ## Quickstart
 
-> 当前工作分支是开发快照。已恢复两套 TypeScript 包与 Python scheduler；完整工作区清单、其余包及原始自动化测试仍待补齐。以下命令以本地源码构建为例。
+> 当前工作分支是开发快照。已恢复 mem、agent、proxy、panel 与 Python scheduler；完整工作区清单、其余包及原始自动化测试仍待补齐。以下命令以本地源码构建为例。
 
 环境：Node **22.5+**、pnpm **9**。
 
 ```bash
-git clone -b dot/so-memory https://github.com/zyfwudi/so-mind.git
+git clone https://github.com/zyfwudi/so-mind.git
 cd so-mind
 
 # 当前快照未跟踪 workspace 清单；仅在本地缺失时补一个。
@@ -261,14 +261,24 @@ PYTHONPATH=src python3 -m so_sched.cli --help
 
 调度器默认本地模式；模型网关复用前面的 `SO_MIND_GATEWAY_BASE_URL`、`SO_MIND_GATEWAY_TOKEN`、`SO_MIND_GATEWAY_PATH` 与 `SO_MIND_CHAT_PROXY_PATH`。使用 `SO_SCHED_LLM=gateway` 显式启用模型，`SO_SCHED_LLM_MODEL` 可覆盖共享 chat model。不要把调度器服务凭证交给执行器。
 
+### LLM 记忆代理
+
+执行 `pnpm --filter @so-mind/proxy build`（先构建 mem 和 agent）后，可用 `node packages/proxy/dist/cli.js start --port 8788` 启动；将 OpenAI 兼容客户端 base URL 指向 `http://127.0.0.1:8788/v1`，或将 Anthropic 客户端指向 `http://127.0.0.1:8788`。代理默认仅监听本地，转发客户端的上游凭证，支持分层记忆注入与 SSE 转发。代理本身没有身份认证，**不要暴露给不可信网络或用户**。新客户端使用 `x-so-mind-session` 和 `x-so-mind-workspace` 标记会话与项目；兼容旧命名，两个版本的标记均不会转发给上游。
+
+### 管理面板
+
+`pnpm --filter @so-mind/panel dev` 启动本地面板（默认端口 5173），通过 Vite 代理连接记忆 API（8787）与调度器（8790）。面板不直接读写数据库，身份、可见性和任务状态仍由对应服务裁决。仅在可信本地环境使用。
+
 ## Status
 
 | 模块 | 状态 | 内容 |
 | --- | --- | --- |
 | `@so-mind/mem` | 🟢 源码与构建可用 | 存储、索引、全文/向量/图谱、融合、分层、遗忘与 lesson |
 | `@so-mind/agent` | 🟢 源码与构建可用 | AgentMemory、ACL、模型蒸馏、知识、上下文装填、Hook 适配、Playground API |
-| `packages/claude-code` / `proxy` | ⚪ 待补齐 | 执行端与服务接入 |
-| `packages/panel` / `benchmark` | ⚪ 待补齐 | 交互界面、系统评测 |
+| `@so-mind/proxy` | 🟢 源码与构建可用 | OpenAI / Anthropic HTTP 代理、分层注入、流式转发、会话捕获与维护 |
+| `packages/claude-code` | ⚪ 待补齐 | Claude Code 执行端接入 |
+| `@so-mind/panel` | 🟢 源码与构建可用 | React 管理面板、记忆与图谱浏览、链编辑、任务与执行者管理 |
+| `packages/benchmark` | ⚪ 待补齐 | 系统评测 |
 | `packages/scheduler` | 🟡 本地原型 | Python CLI / HTTP API、任务 DAG、授权请求、记忆匹配、dispatch 状态与租约 |
 
 两套 TypeScript 核心包的 ESM/CJS/类型声明构建及类型检查已通过。Python scheduler 已通过 CLI、临时 SQLite、模拟网关、模拟执行器、上下文预算和本地 HTTP 鉴权检查。当前分支尚无完整原始回归套件，未宣称通过生产级多租户、真实网关、完整工作区或端到端调度验证。

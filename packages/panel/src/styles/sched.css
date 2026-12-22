@@ -1,0 +1,873 @@
+/* Task and scheduling line. Same tokens as the rest of the panel: no new colours. */
+.sched-conn {
+  flex-wrap: wrap;
+  margin-bottom: var(--space-4);
+}
+.sched-conn input:not([class*="soui-"]) {
+  min-width: 200px;
+}
+.sched-filter {
+  margin-bottom: var(--space-4);
+}
+.sched-down {
+  padding: var(--space-4);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  background: var(--surface-sunken);
+}
+.sched-down code,
+.sched code {
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+}
+.sched .stack,
+.sched .so-card {
+  margin-bottom: var(--space-3);
+}
+.sched textarea:not([class*="soui-"]) {
+  width: 100%;
+  resize: vertical;
+}
+.sched-task-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+.sched-task-head h3 {
+  margin: 0;
+  font-size: var(--text-md);
+}
+.sched-desc {
+  margin: var(--space-2) 0;
+  white-space: pre-wrap;
+}
+.sched-rec {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+.sched-pick {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--fg);
+}
+.sched-pick.on {
+  background: var(--fg);
+  color: var(--accent-on);
+  border-color: var(--fg);
+}
+.sched-why {
+  margin: var(--space-2) 0 0;
+}
+.sched-actions {
+  margin-top: var(--space-3);
+  flex-wrap: wrap;
+}
+.sched-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.sched-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) 0;
+  border-top: 1px solid var(--border-subtle);
+}
+.sched-row:first-child {
+  border-top: 0;
+}
+.sched-row-main {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.sched-row-main > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sched-pack {
+  margin-top: var(--space-3);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--border-subtle);
+}
+.sched-pack-list {
+  list-style: none;
+  margin: var(--space-2) 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+.sched-pack-list p {
+  margin: 4px 0 0;
+  white-space: pre-wrap;
+}
+.sched-row-2 {
+  grid-template-columns: minmax(0, 1fr) auto auto;
+}
+.sched-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  max-width: 560px;
+}
+.sched-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.sched-field input:not([class*="soui-"]),
+.sched-field textarea:not([class*="soui-"]) {
+  width: 100%;
+}
+.sched-field textarea:not([class*="soui-"]) {
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+}
+.sched-attempts {
+  list-style: none;
+  margin: var(--space-2) 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.sched-attempts li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-2);
+}
+.sched-attempts .err {
+  flex-basis: 100%;
+  overflow-wrap: anywhere;
+}
+.sched-warn {
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  background: var(--surface-sunken);
+}
+.sched-detected {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+.sched-picker {
+  max-width: 560px;
+}
+.sched-picker .sched-field select,
+.sched-picker .sched-field input:not([class*="soui-"]) {
+  width: 100%;
+}
+.sched-machine-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin-bottom: var(--space-3);
+}
+.sched-machine-head button.so-btn.so-btn {
+  margin-left: auto;
+}
+.sched-machine-agents,
+.sched-machine-folders {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.sched-machine-agents {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+}
+.sched-machine-agents li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.sched-machine-sub {
+  margin: var(--space-3) 0 var(--space-2);
+  font-size: var(--text-sm);
+}
+/* Its own scroll area, so a long list never pushes the tasks below it out of reach. */
+.sched-machine-folders {
+  max-height: 180px;
+  overflow-y: auto;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius);
+}
+.sched-machine-folders li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) auto;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border-top: 1px solid var(--border-subtle);
+}
+.sched-machine-folders li:first-child {
+  border-top: 0;
+}
+.sched-machine-folders li > * {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sched-machine-seen {
+  display: inline-flex;
+  gap: 4px;
+}
+.sched-machine-more {
+  margin-top: var(--space-2);
+}
+
+/* Each source of work is its own area, so a long list in one never hides the other. */
+.sched-section {
+  margin-bottom: var(--space-4);
+}
+.sched-section-title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: var(--space-5) 0 var(--space-3);
+  font-size: var(--text-md);
+}
+.sched-analysis {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin: var(--space-3) 0;
+  padding: var(--space-3);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius);
+}
+.sched-analysis p {
+  margin: 0;
+}
+.sched-analysis-block h4 {
+  margin: 0 0 var(--space-1);
+  font-size: var(--text-sm);
+  color: var(--fg-dim);
+}
+.sched-analysis-block ul,
+.sched-analysis-steps,
+.sched-analysis-questions {
+  margin: 0;
+  padding-left: var(--space-4);
+}
+.sched-analysis-steps > li {
+  margin-bottom: var(--space-2);
+}
+.sched-analysis-steps .badge {
+  margin-left: var(--space-2);
+}
+.sched-analysis-questions {
+  margin-bottom: var(--space-2);
+}
+
+/* Its own scroll area, so a long list of signals never pushes the todos out of reach. */
+.sched-attention-list {
+  max-height: 360px;
+  overflow-y: auto;
+}
+.sched-attention-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+  gap: var(--space-3);
+  align-items: start;
+  padding: var(--space-3) 0;
+  border-top: 1px solid var(--border-subtle);
+}
+.sched-attention-row:first-child {
+  border-top: 0;
+}
+.sched-advice {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius);
+}
+.sched-advice p {
+  margin: 0;
+}
+.sched-advice-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+.sched-advice-trace ol {
+  margin: var(--space-1) 0 0;
+  padding-left: var(--space-4);
+}
+.sched-blocked {
+  margin: var(--space-2) 0 0;
+}
+
+/* --- Todos: a list panel and a details panel, each with its own edge and its own scroll. No new colours. --- */
+.todo-split {
+  display: grid;
+  grid-template-columns: minmax(280px, 340px) minmax(0, 1fr);
+  gap: var(--space-4);
+  /* The page scrolls. The details are as tall as what is in them; only the list has a limit, below. */
+  align-items: start;
+}
+.todo-list-pane,
+.todo-detail-pane {
+  min-width: 0;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+}
+.todo-detail-pane {
+  min-height: 320px;
+}
+.todo-list-pane {
+  /* Stays in view while the details scroll, and scrolls on its own when the list is long. */
+  position: sticky;
+  top: var(--space-3);
+  max-height: calc(100vh - var(--space-5));
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  background: var(--surface-sunken);
+}
+.todo-set {
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius);
+  background: var(--surface);
+  overflow: hidden;
+}
+.todo-set-title {
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border-bottom: 1px solid var(--border-subtle);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--fg-faint);
+  background: var(--surface-sunken);
+}
+.todo-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+.todo-list > li + li {
+  border-top: 1px solid var(--border-subtle);
+}
+
+/* A collection is a header band; its tasks are rows under it, each with a coloured edge for its state. */
+.todo-group {
+  display: flex;
+  align-items: stretch;
+  background: var(--surface-sunken);
+  border-bottom: 1px solid var(--border-subtle);
+}
+.todo-group.sel {
+  background: var(--surface-active);
+  box-shadow: inset 4px 0 0 var(--fg);
+}
+.todo-group-toggle {
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+.todo-group-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: var(--space-2) var(--space-3) var(--space-2) 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.todo-group-main .todo-title {
+  font-size: var(--text-md);
+  font-weight: 700;
+}
+
+.todo-row {
+  position: relative;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: var(--space-2) var(--space-3) var(--space-2) calc(var(--space-3) + 4px);
+  border: 0;
+  background: var(--surface);
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+/* The coloured edge says where the task is at a glance: waiting, under way, done, or needs you. */
+.todo-row::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 4px;
+  background: var(--border-strong);
+}
+.todo-row[data-tone="going"]::before {
+  background: var(--fg);
+}
+.todo-row[data-tone="done"]::before {
+  background: var(--chain-run, #2f9e6b);
+}
+.todo-row[data-tone="wait"]::before {
+  background: var(--border-subtle);
+}
+.todo-row.needs::before {
+  background: var(--danger-fg);
+}
+.todo-row:hover {
+  background: var(--surface-hover);
+}
+.todo-row.sel {
+  background: var(--surface-active);
+}
+.todo-row.sel::before {
+  width: 6px;
+}
+.todo-row-top,
+.todo-group-top {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.todo-title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+.todo-row-meta,
+.todo-group-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--text-xs);
+  min-width: 0;
+}
+.todo-tags {
+  display: inline-flex;
+  gap: 4px;
+  margin-left: auto;
+}
+.todo-ws {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 1px 6px;
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
+  color: var(--fg-muted);
+  max-width: 140px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.todo-flag {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-weight: 700;
+  color: var(--danger-fg);
+}
+.todo-flag-line {
+  margin: 0;
+  font-weight: 600;
+  color: var(--danger-fg);
+}
+
+.todo-dots {
+  display: inline-flex;
+  gap: 4px;
+  flex-shrink: 0;
+}
+.todo-dots .todo-dot {
+  display: block;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  border: 1.5px solid var(--border-strong);
+  background: transparent;
+}
+.todo-dots .todo-dot.on {
+  background: var(--fg);
+  border-color: var(--fg);
+}
+.todo-dots .todo-dot.at {
+  border-color: var(--fg);
+  background: color-mix(in srgb, var(--fg) 45%, transparent);
+}
+.todo-dots .todo-dot.at.warn {
+  border-color: var(--danger-fg);
+  background: var(--danger-fg);
+}
+.todo-bar {
+  display: inline-block;
+  width: 72px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  overflow: hidden;
+}
+.todo-bar.wide {
+  width: 160px;
+}
+.todo-bar > span {
+  display: block;
+  height: 100%;
+  background: var(--fg);
+}
+
+.todo-detail {
+  padding: var(--space-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+.todo-detail .detail-head h2 {
+  margin: 0;
+  font-size: var(--text-lg);
+}
+.todo-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--border-subtle);
+}
+.todo-section h3 {
+  margin: 0;
+  font-size: var(--text-xs);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--fg-faint);
+}
+.todo-setup {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  gap: var(--space-3);
+  align-items: start;
+}
+.todo-chain {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.todo-add-row > * {
+  flex: 1;
+  min-width: 0;
+}
+.todo-new {
+  max-width: 420px;
+  margin-bottom: var(--space-3);
+}
+.todo-detail input:not([class*="soui-"]),
+.todo-detail select,
+.todo-detail textarea:not([class*="soui-"]) {
+  width: 100%;
+}
+@media (max-width: 1100px) {
+  .todo-split {
+    grid-template-columns: minmax(240px, 300px) minmax(0, 1fr);
+  }
+  .todo-setup {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* --- The setup flow of one task: project -> memory chain -> who does it. Hue-free like the rest of the page. --- */
+.todo-flow {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+.todo-flow-row {
+  display: flex;
+  align-items: stretch;
+  gap: 0;
+}
+.todo-flow-node {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.todo-flow-node:hover {
+  background: var(--surface-hover);
+}
+.todo-flow-node.on {
+  border-color: var(--fg);
+  box-shadow: inset 0 0 0 1px var(--fg);
+}
+.todo-flow-node.warn:not(.on) {
+  border-color: var(--danger-fg);
+}
+.todo-flow-head {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: var(--text-xs);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--fg-faint);
+}
+.todo-flow-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+.todo-flow-sub {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--text-xs);
+  color: var(--fg-muted);
+}
+.todo-flow-link {
+  flex: 0 0 28px;
+  align-self: center;
+  height: 1px;
+  background: var(--border-strong);
+  position: relative;
+}
+.todo-flow-link::after {
+  content: "";
+  position: absolute;
+  right: -1px;
+  top: -3px;
+  border-left: 5px solid var(--border-strong);
+  border-top: 3.5px solid transparent;
+  border-bottom: 3.5px solid transparent;
+}
+.todo-flow-panel {
+  padding: var(--space-3);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius);
+  background: var(--surface-sunken);
+}
+fieldset.todo-flow-row {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+.sched-plan-progress {
+  margin: var(--space-3) 0;
+  padding: var(--space-3);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius);
+}
+.sched-plan-progress p {
+  margin: 0 0 var(--space-2);
+}
+.sched-plan-progress ol {
+  margin: 0;
+  padding-left: var(--space-4);
+}
+.sched-suggested,
+.sched-open-issues {
+  list-style: none;
+  margin: var(--space-2) 0 0;
+  padding: 0;
+}
+.sched-suggested li,
+.sched-open-issues li {
+  margin: 2px 0;
+}
+.sched-check {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+/* The workflow chart is the page's flow canvas, sized to its content instead of the whole window. */
+.chain-page.todo-flow-chart {
+  display: block;
+  min-height: 160px;
+  overflow: hidden;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius);
+}
+.todo-flow-chart .chain-canvas {
+  height: 100%;
+}
+.todo-flow-pick {
+  flex-wrap: wrap;
+  justify-content: space-between;
+}
+.todo-flow-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* How a requirement is handled: three cards side by side, the options of the chosen one below them. */
+.sched-choice {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin-top: var(--space-4);
+}
+.sched-ways {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  grid-auto-rows: 1fr;
+  gap: var(--space-3);
+}
+.sched-way {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  column-gap: var(--space-2);
+  row-gap: 2px;
+  align-content: start;
+  align-items: center;
+  padding: var(--space-3) var(--space-4);
+  text-align: left;
+  color: var(--fg);
+  background: var(--surface-raised);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius);
+  cursor: pointer;
+  transition:
+    border-color 0.12s,
+    background 0.12s;
+}
+.sched-way:hover:not(:disabled) {
+  border-color: var(--border-strong);
+  background: var(--surface-hover);
+}
+.sched-way.on {
+  border-color: var(--fg);
+  background: var(--surface-raised);
+  box-shadow: inset 0 0 0 1px var(--fg);
+}
+.sched-way.on .sched-way-text {
+  color: var(--fg);
+}
+.sched-way:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+.sched-way-title {
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+.sched-way-text {
+  grid-column: 2;
+  font-size: var(--text-xs);
+  line-height: 1.45;
+  color: var(--fg-muted);
+}
+.sched-options {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  background: var(--surface-sunken);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius);
+}
+.sched-options .sched-field {
+  max-width: 560px;
+}
+.sched-options-note {
+  margin: 0;
+  max-width: 640px;
+}
+.sched-options .dim-faint {
+  color: var(--fg-muted);
+  font-size: var(--text-xs);
+}
+
+/* Nothing chosen: a short centred note in the middle of the panel. */
+.todo-empty {
+  height: 100%;
+  min-height: 240px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  padding: var(--space-6);
+  text-align: center;
+  color: var(--fg-muted);
+}
+.todo-empty h2 {
+  margin: 0;
+  font-size: var(--text-md);
+  color: var(--fg);
+}
+.todo-empty p {
+  margin: 0;
+  max-width: 40ch;
+}
+
+.sched-conn .so-input {
+  min-width: 200px;
+}
+.sched .so-textarea,
+.sched-field .so-input,
+.sched-field .so-textarea,
+.todo-detail .so-input,
+.todo-detail .so-textarea {
+  width: 100%;
+}
+.sched-field .so-textarea textarea {
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+}

@@ -5,6 +5,8 @@ import type { SessionDistiller } from './distill.js';
 import { renderInjection } from './render.js';
 import { anthropicProtocol } from './protocol/anthropic.js';
 import { openaiProtocol } from './protocol/openai.js';
+import { responsesProtocol, isStatefulResponses } from './protocol/responses.js';
+import { once } from 'node:events';
 import type { Protocol, RequestBody } from './protocol/types.js';
 
 /** Header a client may set to tag captured memory with a session id. */
@@ -25,6 +27,8 @@ const STRIP_REQUEST_HEADERS = new Set([
   'host',
   'content-length',
   'connection',
+  'keep-alive', 'proxy-authenticate', 'proxy-authorization', 'te', 'trailer',
+  'transfer-encoding', 'upgrade', 'content-encoding', 'x-so-mind-client',
   SESSION_HEADER,
   WORKSPACE_HEADER,
   LEGACY_SESSION_HEADER,
@@ -46,6 +50,9 @@ export interface ServerDeps {
 
 /** Pick the protocol + upstream base for a request path. */
 function route(path: string, config: ProxyConfig): { protocol: Protocol; upstream: string } | null {
+  if (path === responsesProtocol.path) {
+    return { protocol: responsesProtocol, upstream: config.openaiUpstream };
+  }
   if (path === openaiProtocol.path) {
     return { protocol: openaiProtocol, upstream: config.openaiUpstream };
   }
@@ -55,24 +62,31 @@ function route(path: string, config: ProxyConfig): { protocol: Protocol; upstrea
   return null;
 }
 
-/** Read the full request body as a string. */
-function readBody(req: IncomingMessage): Promise<string> {
+/** Bounded request buffering, decoded once to preserve split UTF-8 characters. */
+const MAX_REQUEST_BYTES = 32 * 1024 * 1024;
+const MAX_CAPTURE_BYTES = 4 * 1024 * 1024;
+function readBody(req: IncomingMessage): Promise<string | null> {
   return new Promise((resolve, reject) => {
-    let data = '';
-    req.on('data', (chunk) => {
-      data += chunk;
+    const chunks: Buffer[] = [];
+    let size = 0;
+    req.on('data', (chunk: Buffer) => {
+      size += chunk.length;
+      if (size <= MAX_REQUEST_BYTES) chunks.push(chunk);
+      else chunks.length = 0;
     });
-    req.on('end', () => resolve(data));
+    req.on('end', () => resolve(size > MAX_REQUEST_BYTES ? null : Buffer.concat(chunks).toString('utf8')));
     req.on('error', reject);
+    req.on('aborted', () => reject(new Error('Request aborted')));
   });
 }
 
 /** Copy client request headers, dropping host/hop-by-hop ones. */
 function forwardHeaders(req: IncomingMessage): Record<string, string> {
   const out: Record<string, string> = {};
+  const nominated = new Set(req.headers.connection?.toLowerCase().split(',').map(v => v.trim()) ?? []);
   for (const [k, v] of Object.entries(req.headers)) {
     if (v === undefined) continue;
-    if (STRIP_REQUEST_HEADERS.has(k.toLowerCase())) continue;
+    if (STRIP_REQUEST_HEADERS.has(k.toLowerCase()) || nominated.has(k.toLowerCase())) continue;
     out[k] = Array.isArray(v) ? v.join(', ') : v;
   }
   return out;
@@ -87,7 +101,7 @@ function relayResponseHeaders(res: ServerResponse, upstream: Response): void {
     if (
       lower === 'content-length' ||
       lower === 'content-encoding' ||
-      lower === 'transfer-encoding'
+      lower === 'transfer-encoding' || STRIP_REQUEST_HEADERS.has(lower)
     ) {
       return;
     }
@@ -115,6 +129,7 @@ async function buildInjectedBody(
   body: RequestBody,
   workspace: string | undefined,
 ): Promise<RequestBody> {
+  if (protocol.name === 'responses' && isStatefulResponses(body)) return body;
   const query = protocol.extractQuery(body);
   // A turn with nothing to look up ("好的", a tool result) still carries the whole-injected items.
   // Skipping it would drop the stable block from the system prefix for that one request and bust
@@ -227,20 +242,37 @@ async function pipeStreaming(
   }
   const decoder = new TextDecoder();
   const chunks: string[] = [];
-  for (;;) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    if (value) {
-      res.write(Buffer.from(value));
-      chunks.push(decoder.decode(value, { stream: true }));
+  let bytes = 0;
+  let collect = upstream.ok;
+  try {
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      if (res.destroyed) return;
+      if (value) {
+        bytes += value.byteLength;
+        if (collect && bytes <= MAX_CAPTURE_BYTES) chunks.push(decoder.decode(value, { stream: true }));
+        else { collect = false; chunks.length = 0; }
+        if (!res.write(Buffer.from(value))) {
+          // Close also releases backpressure if the client disconnects.
+          const abort = new AbortController();
+          const close = () => abort.abort();
+          res.once('close', close);
+          if (res.destroyed) abort.abort();
+          try {
+            await once(res, 'drain', { signal: abort.signal });
+          } finally { res.off('close', close); }
+        }
+      }
     }
+    if (res.destroyed) return;
+    if (collect) chunks.push(decoder.decode());
+    res.end();
+    if (collect) void capture(deps, protocol, reqBody, protocol.aggregateStream(chunks), sessionId, workspace);
+  } finally {
+    await reader.cancel().catch(() => {});
+    reader.releaseLock();
   }
-  chunks.push(decoder.decode()); // flush
-  res.end();
-
-  // Capture after the client stream is fully flushed.
-  const assistantText = protocol.aggregateStream(chunks);
-  void capture(deps, protocol, reqBody, assistantText, sessionId, workspace);
 }
 
 /** Forward a complete (non-streamed) upstream response, then capture. */
@@ -259,6 +291,7 @@ async function pipeBuffered(
   res.end(text);
 
   // Capture from the parsed response body (best-effort JSON parse).
+  if (!upstream.ok || res.destroyed || Buffer.byteLength(text) > MAX_CAPTURE_BYTES) return;
   let assistantText = '';
   try {
     assistantText = protocol.extractResponseText(JSON.parse(text));
@@ -275,6 +308,37 @@ function sendError(res: ServerResponse, status: number, message: string): void {
   res.end(JSON.stringify({ error: { message, type: 'so_mind_proxy_error' } }));
 }
 
+/** Abort upstream when the local caller disconnects, without retrying requests. */
+function requestSignal(res: ServerResponse): AbortSignal {
+  const controller = new AbortController();
+  if (res.destroyed) controller.abort();
+  else res.once('close', () => controller.abort());
+  return controller.signal;
+}
+
+async function relayCompatibility(req: IncomingMessage, res: ServerResponse, base: string): Promise<void> {
+  const body = req.method === 'POST' ? await readBody(req) : undefined;
+  if (body === null) { sendError(res, 413, 'Request too large'); return; }
+  let upstream: Response;
+  try {
+    upstream = await fetch(`${base}${req.url}`, {
+      method: req.method, headers: forwardHeaders(req), body,
+      redirect: 'manual', signal: requestSignal(res),
+    });
+  } catch {
+    sendError(res, 502, 'Upstream request failed');
+    return;
+  }
+  if (upstream.status >= 300 && upstream.status < 400) {
+    await upstream.body?.cancel();
+    sendError(res, 502, 'Upstream redirect not supported');
+    return;
+  }
+  res.statusCode = upstream.status;
+  relayResponseHeaders(res, upstream);
+  res.end(Buffer.from(await upstream.arrayBuffer()));
+}
+
 /** Handle one request: route → inject → forward → capture. */
 async function handle(deps: ServerDeps, req: IncomingMessage, res: ServerResponse): Promise<void> {
   const path = (req.url ?? '').split('?')[0];
@@ -286,6 +350,28 @@ async function handle(deps: ServerDeps, req: IncomingMessage, res: ServerRespons
     return;
   }
 
+  // Fixed allowlist: compatibility endpoints are forwarded without recall/capture.
+  // No catch-all route, arbitrary target URL or authentication substitution.
+  if (req.method === 'HEAD' && path === '/api/hello') {
+    res.statusCode = 204;
+    res.end();
+    return;
+  }
+  if (req.headers['content-encoding'] && req.headers['content-encoding'] !== 'identity') {
+    sendError(res, 415, 'Compressed request bodies are not supported');
+    return;
+  }
+  const passthrough =
+    req.method === 'POST' && path === '/v1/messages/count_tokens' ? deps.config.anthropicUpstream :
+    req.method === 'POST' && (path === '/v1/responses/compact' || path === '/v1/responses/input_tokens')
+      ? deps.config.openaiUpstream :
+    req.method === 'GET' && (path === '/v1/models' || /^\/v1\/models\/[A-Za-z0-9_][A-Za-z0-9_.:-]*$/.test(path))
+      ? (req.headers['x-so-mind-client'] === 'claude' || req.headers['anthropic-version']
+        ? deps.config.anthropicUpstream : deps.config.openaiUpstream) : undefined;
+  if (passthrough) {
+    await relayCompatibility(req, res, passthrough);
+    return;
+  }
   const routed = route(path, deps.config);
   if (req.method !== 'POST' || !routed) {
     sendError(res, 404, `No route for ${req.method} ${path}`);
@@ -294,9 +380,11 @@ async function handle(deps: ServerDeps, req: IncomingMessage, res: ServerRespons
   const { protocol, upstream } = routed;
 
   const rawBody = await readBody(req);
+  if (rawBody === null) { sendError(res, 413, 'Request too large'); return; }
   let body: RequestBody;
   try {
     body = JSON.parse(rawBody) as RequestBody;
+    if (!body || typeof body !== 'object' || Array.isArray(body)) throw new Error('not an object');
   } catch {
     sendError(res, 400, 'Request body is not valid JSON');
     return;
@@ -326,7 +414,9 @@ async function handle(deps: ServerDeps, req: IncomingMessage, res: ServerRespons
 
   let upstreamRes: Response;
   try {
-    upstreamRes = await fetch(`${upstream}${path}`, {
+    upstreamRes = await fetch(`${upstream}${req.url}`, {
+      redirect: 'manual',
+      signal: requestSignal(res),
       method: 'POST',
       headers: { ...forwardHeaders(req), 'content-type': 'application/json' },
       body: JSON.stringify(injected),
@@ -336,6 +426,11 @@ async function handle(deps: ServerDeps, req: IncomingMessage, res: ServerRespons
     return;
   }
 
+  if (upstreamRes.status >= 300 && upstreamRes.status < 400) {
+    await upstreamRes.body?.cancel();
+    sendError(res, 502, 'Upstream redirect not supported');
+    return;
+  }
   // Capture uses the ORIGINAL body (the user's real question), not the injected one.
   if (isStream) {
     await pipeStreaming(deps, protocol, body, sessionId, workspace, upstreamRes, res);
@@ -354,7 +449,7 @@ export function createProxyServer(deps: ServerDeps): Server {
     handle(deps, req, res).catch((err) => {
       deps.log?.(`unhandled: ${errMsg(err)}`);
       if (!res.headersSent) sendError(res, 500, 'Internal proxy error');
-      else res.end();
+      else res.destroy();
     });
   });
 }

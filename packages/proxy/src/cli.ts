@@ -53,6 +53,9 @@ Flags:
 Endpoints:
   POST /v1/chat/completions   OpenAI-compatible
   POST /v1/messages           Anthropic Messages
+  POST /v1/responses          OpenAI Responses
+  POST /v1/messages/count_tokens, /v1/responses/compact, /v1/responses/input_tokens
+  GET  /v1/models, /v1/models/<id>   Compatibility passthrough
   GET  /healthz               Liveness
 
 Security: binds to 127.0.0.1 by default and forwards the client's own upstream

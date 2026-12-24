@@ -10,7 +10,7 @@ SoMind is a model-independent memory kernel plus an agent-facing memory facade. 
 - `packages/mem` owns storage, indexing, retrieval, graph, fusion, scoring, forgetting, provenance and primitive memory types. It must not depend on `@so-mind/agent`, orchestration, identities/role policy, a specific model gateway, or an LLM prompt.
 - `packages/agent` owns identity, authorization, session capture, model-assisted distillation, profiles, lessons, knowledge ingestion, source scoping, context assembly and integration adapters.
 - The local Python scheduler is a consumer of the facade, not a privileged second memory engine. It must not query memory tables directly or invent another ACL evaluator.
-- The scheduler contains a local prototype and the proxy implements a local OpenAI/Anthropic HTTP shell. The React/Vite panel is a frontend HTTP consumer for memory and scheduler APIs; it does not decide authorization. Other package directories currently contain placeholders. Do not assume a distributed scheduler, benchmark suite, or Claude Code package exists. Hook adapters and the local playground HTTP service do exist in the agent package.
+- The scheduler contains a local prototype and the proxy implements a local OpenAI Chat Completions/Responses and Anthropic Messages HTTP shell. The React/Vite panel is a frontend HTTP consumer for memory and scheduler APIs; it does not decide authorization. The new `packages/coding-agents` launcher configures Claude Code and Codex to use the existing local proxy; it owns no memory state or model translation. Other package directories currently contain placeholders. Do not assume a distributed scheduler, benchmark suite, or Claude Code package exists. Hook adapters and the local playground HTTP service do exist in the agent package.
 
 ## 2. Locate the code before changing it
 
@@ -26,6 +26,7 @@ SoMind is a model-independent memory kernel plus an agent-facing memory facade. 
 | Source selection and context | `packages/agent/src/agent-memory/source-scope.ts`, `assemble-context.ts`, `render-injection.ts`, `unified.ts` |
 | Model configuration | `packages/agent/src/gateway/config.ts`, `env.ts`; lane-specific `chat/`, `embedding/`, `rerank/` |
 | Knowledge and integration | `packages/agent/src/knowledge/`, `hooks/`, `playground/` |
+| Coding clients and native transport | `packages/coding-agents/src/`, `packages/proxy/src/server.ts`, `protocol/responses.ts`, `protocol/anthropic.ts` |
 | Scheduler API, state and task planning | `packages/scheduler/src/so_sched/api.py`, `service.py`, `store.py`, `states.py`, `plan.py`, `planner.py` |
 | Context pull, matching and dispatch | `packages/scheduler/src/so_sched/memory_client.py`, `pull.py`, `recommender.py`, `dispatch.py`, `runner.py` |
 
@@ -74,3 +75,7 @@ When evolving the local scheduler or implementing distributed orchestration, pre
 The proxy serves a trusted local agent: do not expose its unauthenticated endpoint to untrusted networks or callers. Keep session/workspace tags out of upstream headers, including legacy aliases.
 
 Use SoMind / `so-mind` and `@so-mind/*` for new code, `SO_MIND_*` for configuration. Preserve old environment aliases and existing legacy store paths; never move a database or generate another identity merely because of the rename. Both preview headers must enforce the same read-only restriction.
+
+## Coding Agent compatibility
+
+Keep native Messages and Responses items/headers/SSE intact; never translate opaque reasoning or tool results into chat messages. Only capture completed answer text from original input. Stateful Responses history, compact/token count and discovery endpoints pass through without memory mutation. Client launch configuration is child-only, loopback, API-key based, and must not change subscription auth or persistent native CLI config. Preserve session/workspace header isolation, bounded capture, upstream error handling and disconnect behavior. Test via built entry points and isolated loopback fixtures.

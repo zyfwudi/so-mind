@@ -155,7 +155,7 @@ flowchart LR
 
 ## Quickstart
 
-> 当前工作分支是开发快照。已恢复 mem、agent、proxy、panel 与 Python scheduler；完整工作区清单、其余包及原始自动化测试仍待补齐。以下命令以本地源码构建为例。
+> 当前工作分支是开发快照。已恢复 mem、agent、proxy、panel 与 Python scheduler，并新增 coding-agents 客户端适配；完整工作区清单、其余包及原始自动化测试仍待补齐。以下命令以本地源码构建为例。
 
 环境：Node **22.5+**、pnpm **9**。
 
@@ -263,7 +263,10 @@ PYTHONPATH=src python3 -m so_sched.cli --help
 
 ### LLM 记忆代理
 
-执行 `pnpm --filter @so-mind/proxy build`（先构建 mem 和 agent）后，可用 `node packages/proxy/dist/cli.js start --port 8788` 启动；将 OpenAI 兼容客户端 base URL 指向 `http://127.0.0.1:8788/v1`，或将 Anthropic 客户端指向 `http://127.0.0.1:8788`。代理默认仅监听本地，转发客户端的上游凭证，支持分层记忆注入与 SSE 转发。代理本身没有身份认证，**不要暴露给不可信网络或用户**。新客户端使用 `x-so-mind-session` 和 `x-so-mind-workspace` 标记会话与项目；兼容旧命名，两个版本的标记均不会转发给上游。
+执行 `pnpm --filter @so-mind/proxy build`（先构建 mem 和 agent）后，可用 `node packages/proxy/dist/cli.js start --port 8788` 启动；将 OpenAI 兼容客户端 base URL 指向 `http://127.0.0.1:8788/v1`，或将 Anthropic 客户端指向 `http://127.0.0.1:8788`。代理默认仅监听本地，转发客户端的上游凭证，支持 Chat Completions、Messages 和原生 Responses API 的分层记忆注入与 SSE 转发。代理本身没有身份认证，**不要暴露给不可信网络或用户**。新客户端使用 `x-so-mind-session` 和 `x-so-mind-workspace` 标记会话与项目；兼容旧命名，两个版本的标记均不会转发给上游。
+
+**Claude Code / Codex**：先启动 SoMind Proxy，构建 `@so-mind/coding-agents`，使用 `so-mind-code claude -- ...` 或 `so-mind-code codex -- ...`（若从源码运行，使用 `node packages/coding-agents/dist/cli.js`）。两者共用记忆内核，保留各自原生协议。配置、手动接入、限制和测试见 [Coding Agents](packages/coding-agents/README.md)。
+
 
 ### 管理面板
 
@@ -275,8 +278,9 @@ PYTHONPATH=src python3 -m so_sched.cli --help
 | --- | --- | --- |
 | `@so-mind/mem` | 🟢 源码与构建可用 | 存储、索引、全文/向量/图谱、融合、分层、遗忘与 lesson |
 | `@so-mind/agent` | 🟢 源码与构建可用 | AgentMemory、ACL、模型蒸馏、知识、上下文装填、Hook 适配、Playground API |
-| `@so-mind/proxy` | 🟢 源码与构建可用 | OpenAI / Anthropic HTTP 代理、分层注入、流式转发、会话捕获与维护 |
-| `packages/claude-code` | ⚪ 待补齐 | Claude Code 执行端接入 |
+| `@so-mind/proxy` | 🟢 源码与构建可用 | OpenAI Chat Completions / Responses、Anthropic Messages HTTP 代理、分层注入、流式转发、会话捕获与维护 |
+| [`@so-mind/coding-agents`](packages/coding-agents/README.md) | 🟢 新增本地适配 | Claude Code / Codex 启动器、独立会话与项目标签、原生 HTTP/SSE 协议 |
+| `packages/claude-code` | ⚪ 待补齐 | 原有 Hook 执行端源码（不同于新客户端代理适配） |
 | `@so-mind/panel` | 🟢 源码与构建可用 | React 管理面板、记忆与图谱浏览、链编辑、任务与执行者管理 |
 | `packages/benchmark` | ⚪ 待补齐 | 系统评测 |
 | `packages/scheduler` | 🟡 本地原型 | Python CLI / HTTP API、任务 DAG、授权请求、记忆匹配、dispatch 状态与租约 |

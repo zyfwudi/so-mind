@@ -41,7 +41,10 @@ function messages(body: RequestBody): Message[] {
 function extractQuery(body: RequestBody): string {
   const msgs = messages(body);
   for (let i = msgs.length - 1; i >= 0; i--) {
-    if (msgs[i]?.role === 'user') return contentToText(msgs[i].content).trim();
+    if (msgs[i]?.role === 'user') {
+      const text = contentToText(msgs[i].content).trim();
+      if (text) return text;
+    }
   }
   return '';
 }
@@ -57,7 +60,7 @@ function extractLastAssistantText(body: RequestBody): string {
 /** Index of the last `user` message, or -1 if there is none. */
 function lastUserIndex(msgs: Message[]): number {
   for (let i = msgs.length - 1; i >= 0; i--) {
-    if (msgs[i]?.role === 'user') return i;
+    if (msgs[i]?.role === 'user' && contentToText(msgs[i].content).trim()) return i;
   }
   return -1;
 }
@@ -79,7 +82,11 @@ function mergeSystem(body: RequestBody, stablePrefix: string): RequestBody {
 /** Prepend `text` to a message's content, preserving string vs block-array shape. */
 function prependToContent(content: unknown, text: string): unknown {
   if (Array.isArray(content)) {
-    return [{ type: 'text', text }, ...content];
+    // Tool results must lead the next message, directly after their tool use.
+    // Keep their order and add memory after them instead of before them.
+    let i = 0;
+    while (i < content.length && content[i]?.type === 'tool_result') i++;
+    return [...content.slice(0, i), { type: 'text', text }, ...content.slice(i)];
   }
   const existing = typeof content === 'string' ? content : contentToText(content);
   return existing ? `${text}\n\n${existing}` : text;
@@ -102,7 +109,7 @@ function injectContext(body: RequestBody, plan: InjectionPlan): RequestBody {
     const msgs = messages(next);
     const lastUser = lastUserIndex(msgs);
     if (lastUser === -1) {
-      next = { ...next, messages: [...msgs, { role: 'user', content: dynamicContext }] };
+      return next;
     } else {
       const merged: Message = {
         ...msgs[lastUser],
@@ -119,19 +126,28 @@ function injectContext(body: RequestBody, plan: InjectionPlan): RequestBody {
 }
 
 function extractResponseText(responseBody: unknown): string {
-  const content = (responseBody as { content?: unknown })?.content;
+  const response = responseBody as { content?: unknown; stop_reason?: string };
+  if (response?.stop_reason && response.stop_reason !== 'end_turn' && response.stop_reason !== 'stop_sequence') return '';
+  const content = response?.content;
   return contentToText(content).trim();
 }
 
 function aggregateStream(sseChunks: string[]): string {
   const raw = sseChunks.join('');
   let text = '';
+  let stopped = false;
+  let final = false;
   for (const payload of parseSseDataLines(raw)) {
     try {
       const obj = JSON.parse(payload) as {
         type?: string;
-        delta?: { type?: string; text?: unknown };
+        delta?: { type?: string; text?: unknown; stop_reason?: string };
       };
+      if (obj.type === 'error') return '';
+      if (obj.type === 'message_delta') {
+        final = obj.delta?.stop_reason === 'end_turn' || obj.delta?.stop_reason === 'stop_sequence';
+      }
+      if (obj.type === 'message_stop') stopped = true;
       if (obj.type === 'content_block_delta' && obj.delta?.type === 'text_delta') {
         if (typeof obj.delta.text === 'string') text += obj.delta.text;
       }
@@ -139,11 +155,12 @@ function aggregateStream(sseChunks: string[]): string {
       // Ignore malformed frames — capture is best-effort.
     }
   }
-  return text.trim();
+  return stopped && final ? text.trim() : '';
 }
 
 function extractCaptureText(body: RequestBody, assistantText: string): string | null {
-  return synthesizeCapture(extractQuery(body), assistantText);
+  const query = extractQuery(body);
+  return query ? synthesizeCapture(query, assistantText) : null;
 }
 
 export const anthropicProtocol: Protocol = {

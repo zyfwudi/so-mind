@@ -22,7 +22,9 @@
     "test": "pnpm -r test",
     "lint": "biome lint .",
     "lint:fix": "biome lint . --write",
-    "format": "biome format . --write"
+    "format": "biome format . --write",
+    "build:coding-agents": "pnpm --filter @so-mind/coding-agents build",
+    "dev:coding-agents": "pnpm --filter @so-mind/coding-agents dev"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.4.11",

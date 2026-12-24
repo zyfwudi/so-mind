@@ -11,4 +11,3 @@ export * from './protocol/types.js';
 export * from './protocol/shared.js';
 export { openaiProtocol } from './protocol/openai.js';
 export { anthropicProtocol } from './protocol/anthropic.js';
-export { responsesProtocol, isStatefulResponses } from './protocol/responses.js';

@@ -10,7 +10,7 @@ SoMind is a model-independent memory kernel plus an agent-facing memory facade. 
 - `packages/mem` owns storage, indexing, retrieval, graph, fusion, scoring, forgetting, provenance and primitive memory types. It must not depend on `@so-mind/agent`, orchestration, identities/role policy, a specific model gateway, or an LLM prompt.
 - `packages/agent` owns identity, authorization, session capture, model-assisted distillation, profiles, lessons, knowledge ingestion, source scoping, context assembly and integration adapters.
 - The local Python scheduler is a consumer of the facade, not a privileged second memory engine. It must not query memory tables directly or invent another ACL evaluator.
-- The scheduler contains a local prototype and the proxy implements a local OpenAI Chat Completions/Responses and Anthropic Messages HTTP shell. The React/Vite panel is a frontend HTTP consumer for memory and scheduler APIs; it does not decide authorization. The new `packages/coding-agents` launcher configures Claude Code and Codex to use the existing local proxy; it owns no memory state or model translation. The benchmark package remains a placeholder. Do not assume a distributed scheduler or benchmark suite exists. Hook adapters and the local playground HTTP service do exist in the agent package.
+- The scheduler contains a local prototype and the proxy implements a local OpenAI Chat Completions and Anthropic Messages HTTP shell. The React/Vite panel is a frontend HTTP consumer for memory and scheduler APIs; it does not decide authorization. The `packages/coding-agents` adapter integrates Claude Code and Codex via their native hooks and MCP stdio tools. It must never configure their model provider, extract credentials, or route model traffic. It calls the local memory facade only. The benchmark package remains a placeholder. Do not assume a distributed scheduler or benchmark suite exists. Hook adapters and the local playground HTTP service do exist in the agent package.
 
 ## 2. Locate the code before changing it
 
@@ -26,7 +26,7 @@ SoMind is a model-independent memory kernel plus an agent-facing memory facade. 
 | Source selection and context | `packages/agent/src/agent-memory/source-scope.ts`, `assemble-context.ts`, `render-injection.ts`, `unified.ts` |
 | Model configuration | `packages/agent/src/gateway/config.ts`, `env.ts`; lane-specific `chat/`, `embedding/`, `rerank/` |
 | Knowledge and integration | `packages/agent/src/knowledge/`, `hooks/`, `playground/` |
-| Coding clients and native transport | `packages/coding-agents/src/`, `packages/proxy/src/server.ts`, `protocol/responses.ts`, `protocol/anthropic.ts` |
+| Coding clients and native hooks/MCP | `packages/coding-agents/src/`, `packages/agent/src/hooks/` |
 | Scheduler API, state and task planning | `packages/scheduler/src/so_sched/api.py`, `service.py`, `store.py`, `states.py`, `plan.py`, `planner.py` |
 | Context pull, matching and dispatch | `packages/scheduler/src/so_sched/memory_client.py`, `pull.py`, `recommender.py`, `dispatch.py`, `runner.py` |
 
@@ -78,4 +78,4 @@ Use SoMind / `so-mind` and `@so-mind/*` for new code, `SO_MIND_*` for configurat
 
 ## Coding Agent compatibility
 
-Keep native Messages and Responses items/headers/SSE intact; never translate opaque reasoning or tool results into chat messages. Only capture completed answer text from original input. Stateful Responses history, compact/token count and discovery endpoints pass through without memory mutation. Client launch configuration is child-only, loopback, API-key based, and must not change subscription auth or persistent native CLI config. Preserve session/workspace header isolation, bounded capture, upstream error handling and disconnect behavior. Test via built entry points and isolated loopback fixtures.
+Keep model inference and authentication in the native client. `coding-agents` only handles native hook events and local MCP memory tools; it must not read provider credentials, set a base URL/provider, forward model traffic, or require the legacy proxy. Explicitly disable model lanes in this adapter. Reuse the Agent facade for recall, private capture, redaction, deduplication, session scoping and deterministic distillation. Never infer authorization from workspace or session tags. Host settings are generated for review/merge, never overwritten. Test through actual CLI stdio, temp SQLite, and a fake gateway verifying zero model requests.

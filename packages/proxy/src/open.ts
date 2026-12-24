@@ -19,7 +19,7 @@ import type {
  *     `SO_MIND_EMBED_TOKEN` only when the relay does not substitute
  *     `{{ulp_token}}`). This lane never degrades.
  * The OpenAI lane degrades back to vectorless when its key is missing.
- * All coding clients use this proxy and share the facade's embedder policy.
+ * Uses the shared facade's embedder policy.
  */
 export type { EmbedderChoice };
 

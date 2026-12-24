@@ -35,7 +35,7 @@ export interface Protocol {
   /** Endpoint path this protocol serves (exact match on `POST`). */
   readonly path: string;
   /** Human label for logs. */
-  readonly name: 'openai' | 'anthropic' | 'responses';
+  readonly name: 'openai' | 'anthropic';
 
   /**
    * Extract the recall query from a request body — the latest user message

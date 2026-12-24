@@ -42,7 +42,7 @@ export const DEFAULT_MAINTENANCE_INTERVAL_MS = 6 * 60 * 60 * 1000;
 export interface ProxyConfig {
   port: number;
   host: string;
-  /** Upstream base URL for OpenAI-compatible `/v1/chat/completions` and `/v1/responses`. */
+  /** Upstream base URL for OpenAI-compatible `/v1/chat/completions`. */
   openaiUpstream: string;
   /** Upstream base URL for Anthropic `/v1/messages`. */
   anthropicUpstream: string;

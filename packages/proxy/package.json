@@ -1,7 +1,7 @@
 {
   "name": "@so-mind/proxy",
   "version": "0.0.1",
-  "description": "LLM memory-injection proxy for so-mind \u2014 point your agent's baseURL here to inject relevant memory every turn and auto-capture new memory. OpenAI + Anthropic protocols, no SDK deps, SQLite-direct.",
+  "description": "LLM memory-injection proxy for so-mind — point your agent's baseURL here to inject relevant memory every turn and auto-capture new memory. OpenAI + Anthropic protocols, no SDK deps, SQLite-direct.",
   "type": "module",
   "main": "./dist/index.cjs",
   "module": "./dist/index.js",
@@ -32,8 +32,7 @@
     "lint": "biome lint .",
     "test": "vitest run",
     "test:watch": "vitest",
-    "typecheck": "tsc --noEmit",
-    "test:compat": "node --test test/coding-compat.node.mjs"
+    "typecheck": "tsc --noEmit"
   },
   "engines": {
     "node": ">=18.0.0"

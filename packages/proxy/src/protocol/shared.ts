@@ -9,19 +9,13 @@
  */
 export function parseSseDataLines(raw: string): string[] {
   const out: string[] = [];
-  let data: string[] = [];
-  function flush(): void {
-    const payload = data.join('\n').trim();
-    if (payload && payload !== '[DONE]') out.push(payload);
-    data = [];
+  for (const line of raw.split(/\r?\n/)) {
+    const trimmed = line.trimStart();
+    if (!trimmed.startsWith('data:')) continue;
+    const payload = trimmed.slice('data:'.length).trim();
+    if (payload === '' || payload === '[DONE]') continue;
+    out.push(payload);
   }
-  for (const line of raw.split(/\r\n|\n|\r/)) {
-    if (line === '') { flush(); continue; }
-    if (!line.startsWith('data:')) continue;
-    const value = line.slice('data:'.length);
-    data.push(value.startsWith(' ') ? value.slice(1) : value);
-  }
-  flush();
   return out;
 }
 

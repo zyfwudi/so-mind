@@ -280,7 +280,6 @@ PYTHONPATH=src python3 -m so_sched.cli --help
 | `@so-mind/agent` | 🟢 源码与构建可用 | AgentMemory、ACL、模型蒸馏、知识、上下文装填、Hook 适配、Playground API |
 | `@so-mind/proxy` | 🟢 源码与构建可用 | OpenAI Chat Completions / Responses、Anthropic Messages HTTP 代理、分层注入、流式转发、会话捕获与维护 |
 | [`@so-mind/coding-agents`](packages/coding-agents/README.md) | 🟢 新增本地适配 | Claude Code / Codex 启动器、独立会话与项目标签、原生 HTTP/SSE 协议 |
-| `packages/claude-code` | ⚪ 待补齐 | 原有 Hook 执行端源码（不同于新客户端代理适配） |
 | `@so-mind/panel` | 🟢 源码与构建可用 | React 管理面板、记忆与图谱浏览、链编辑、任务与执行者管理 |
 | `packages/benchmark` | ⚪ 待补齐 | 系统评测 |
 | `packages/scheduler` | 🟡 本地原型 | Python CLI / HTTP API、任务 DAG、授权请求、记忆匹配、dispatch 状态与租约 |

@@ -5,7 +5,6 @@
   "scripts": {
     "dev:mem": "pnpm --filter @so-mind/mem dev",
     "dev:agent": "pnpm --filter @so-mind/agent dev",
-    "dev:cc": "pnpm --filter @so-mind/claude-code dev",
     "dev:proxy": "pnpm --filter @so-mind/proxy dev",
     "dev:panel": "pnpm --filter @so-mind/panel dev",
     "dev:playground": "pnpm --filter @so-mind/agent playground --store-dir ~/.so-mind/playground",
@@ -14,7 +13,6 @@
     "test:sched": "cd packages/scheduler && PYTHONPATH=src python3 -m unittest discover -s tests",
     "build:mem": "pnpm --filter @so-mind/mem build",
     "build:agent": "pnpm --filter @so-mind/agent build",
-    "build:cc": "pnpm --filter @so-mind/claude-code build",
     "build:proxy": "pnpm --filter @so-mind/proxy build",
     "build:panel": "pnpm --filter @so-mind/panel build",
     "bench": "pnpm --filter @so-mind/benchmark bench --",

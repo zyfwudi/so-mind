@@ -8,7 +8,7 @@ so-mind/
 │   ├── benchmark/
 │   │   ├── src/
 │   │   └── test/
-│   ├── claude-code/
+│   ├── coding-agents/
 │   │   ├── src/
 │   │   └── test/
 │   ├── mem/
@@ -52,6 +52,7 @@ so-mind/
 └── DIRECTORY_STRUCTURE.txt         本文件
 
 来源与约定
+- 当前客户端适配包为 coding-agents；原先的空占位包已删除。以下其余预留结构记录为早期还原说明。
 - packages 下的包名、mem/src 下的模块目录及 mem/test 来自截图目录树。
 - 其他 Node 包的 src/test 子目录是本次预留结构，尚无截图源码。
 - python、scripts、顶层 tests 是本次扩充，不声称来自原项目。

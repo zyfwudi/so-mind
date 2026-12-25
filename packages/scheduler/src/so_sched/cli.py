@@ -9,6 +9,7 @@ from typing import Any
 
 from .api import DEFAULT_PORT, Api, make_server
 from .dispatch import Dispatcher, dispatch_view
+from .flow import FlowRuntime, start_flow
 from .executors import validate_name, validate_spec, public_view
 from .models import Executor
 from .profile import default_origins, profile_from_env
@@ -67,6 +68,7 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--source-type", default="manual")
     s.add_argument("--source-id")
     s.add_argument("--no-split", action="store_true")
+    s.add_argument("--event-plan", action="store_true", help="enqueue planning for the resident event flow (no inline split)")
 
     s = sub.add_parser("analyze", help="analyse a requirement before splitting it (needs `serve` running)")
     s.add_argument("intake_id")
@@ -130,7 +132,15 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--terminal", action="store_true", help="open a terminal window with the task typed in, instead of running in the background")
     s.add_argument("--api", default=None, help="scheduler address (default http://127.0.0.1:$SO_SCHED_PORT)")
 
+    s = sub.add_parser("events", help="inspect the local durable event log (references only)")
+    s.add_argument("--limit", type=int, default=100)
+    s = sub.add_parser("flow-arm", help="opt a task into one automatic execution on your registered executor")
+    s.add_argument("task_id")
+    s.add_argument("--executor", required=True)
+    s = sub.add_parser("flow-disarm", help="remove automatic execution permission from a task")
+    s.add_argument("task_id")
     s = sub.add_parser("serve", help="run the HTTP API on loopback")
+    s.add_argument("--event-flow", action="store_true", help="enable the durable local planning and graph handoff loop")
     s.add_argument("--port", type=int, default=int(os.environ.get("SO_SCHED_PORT", DEFAULT_PORT)))
     s.add_argument("--origin", action="append", default=[], help="allowed browser origin (repeatable)")
     return p
@@ -153,9 +163,10 @@ def main(argv: list[str] | None = None) -> None:
             source_type=args.source_type,
             source_id=args.source_id,
             created_by=args.user or os.environ.get("SO_SCHED_USER"),
+            event_plan=args.event_plan,
         )
         out: dict[str, Any] = {"intake": asdict(intake), "created": created}
-        if not args.no_split:
+        if not args.no_split and not args.event_plan:
             res = sched.split_intake(intake.id)
             out.update(reason=res.plan.reason, degraded=res.plan.degraded, tasks=[asdict(t) for t in res.tasks])
         _print(out)
@@ -235,11 +246,28 @@ def main(argv: list[str] | None = None) -> None:
         if args.agent and not args.cwd:
             sys.exit("--agent needs --cwd")
         _dispatch_via_api(args, _user(args))
+    elif args.cmd == "events":
+        if not 1 <= args.limit <= 1000:
+            sys.exit("--limit must be 1..1000")
+        _print(store.events.inspect(args.limit))
+    elif args.cmd == "flow-arm":
+        _print(asdict(sched.set_run_plan(args.task_id, user_id=_user(args),
+                                        plan={"kind": "executor", "executor_id": args.executor, "auto": True})))
+    elif args.cmd == "flow-disarm":
+        from .service import RUN_PLAN_KEY
+        task = sched._task(args.task_id)
+        plan = task.metadata.get(RUN_PLAN_KEY)
+        if isinstance(plan, dict) and plan.get("kind") == "executor":
+            plan = {**plan, "auto": False}
+        _print(asdict(sched.set_run_plan(task.id, user_id=_user(args), plan=plan)))
     elif args.cmd == "serve":
         try:
             profile = profile_from_env()
         except ValueError as exc:
             sys.exit(str(exc))
+        event_flow = args.event_flow or os.environ.get("SO_SCHED_EVENT_FLOW") == "1"
+        if event_flow and not profile.programs:
+            sys.exit("event flow is currently supported only in the trusted local profile")
         token = os.environ.get("SO_SCHED_TOKEN") or None
         if profile.require_token and token is None:
             sys.exit(f"SO_SCHED_PROFILE={profile.name} needs SO_SCHED_TOKEN")
@@ -264,6 +292,7 @@ def main(argv: list[str] | None = None) -> None:
             token=token,
             allowed_origins=tuple(dict.fromkeys([*default_origins(profile), *args.origin])),
         )
+        stop_flow = start_flow(FlowRuntime(sched, dispatcher, allow_launch=True)) if event_flow else None
         print(f"so-sched listening on http://127.0.0.1:{args.port}", file=sys.stderr)
         try:
             server.serve_forever()
@@ -271,6 +300,9 @@ def main(argv: list[str] | None = None) -> None:
             pass
         finally:
             stop_reaper.set()
+            if stop_flow is not None:
+                stop_flow.set()
+            server.server_close()
 
 
 if __name__ == "__main__":

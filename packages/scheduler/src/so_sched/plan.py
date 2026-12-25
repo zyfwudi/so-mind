@@ -112,7 +112,12 @@ def clean_run_plan(raw: Any) -> dict[str, Any]:
     if kind == "self":
         return {"kind": "self"}
     if kind == "executor":
-        return {"kind": "executor", "executor_id": _str(raw.get("executor_id"), 200)}
+        out = {"kind": "executor", "executor_id": _str(raw.get("executor_id"), 200)}
+        if "auto" in raw:
+            if not isinstance(raw["auto"], bool):
+                raise ValueError("run auto must be boolean")
+            out["auto"] = raw["auto"]
+        return out
     if kind == "agent":
         agent, mode = raw.get("agent"), raw.get("mode", "read")
         if agent not in RUN_AGENTS or mode not in RUN_MODES:

@@ -52,7 +52,7 @@ export function runSummary(
     };
   }
   const e = executors.find((x) => x.id === run.executor_id);
-  return { title: e?.name ?? 'Digital employee', sub: e ? e.target : 'Choose one' };
+  return { title: e?.name ?? 'Digital employee', sub: e ? `${e.target}${run.auto ? ' · Auto once' : ''}` : 'Choose one' };
 }
 
 /** How many sources and which chain a task reads through, for the line under its title. */

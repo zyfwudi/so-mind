@@ -86,6 +86,18 @@ export function ExecutorFields(props: {
               }))}
               onChange={(v) => props.onChange({ kind: 'executor', executor_id: v })}
             />
+            <label className="row">
+              <input
+                type="checkbox"
+                checked={run.auto === true}
+                disabled={props.readOnly || !run.executor_id}
+                onChange={(e) => props.onChange({ ...run, auto: e.target.checked })}
+              />
+              Start once when prerequisites and memory consent are ready
+            </label>
+            {run.auto ? (
+              <p className="dim">Saving authorizes the first execution on this registered employee when the local event flow is enabled. Failed or lost attempts require your review.</p>
+            ) : null}
           </div>
         )
       ) : null}

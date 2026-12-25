@@ -180,6 +180,21 @@ export function Inbox() {
     }
   }
 
+  async function submitEvent() {
+    if (!text.trim()) return;
+    setSending(true);
+    try {
+      await sched.submit(text.trim(), true);
+      toast('success', 'Queued for the local event flow. Planning waits until the service is enabled.');
+      setText('');
+      load.reload();
+    } catch (e) {
+      toast('error', errMsg(e));
+    } finally {
+      setSending(false);
+    }
+  }
+
   // A container only groups subtasks; the work to confirm is on its children.
   const tasks = (load.data?.tasks ?? []).filter((t) => !t.metadata.container);
   const intakes = load.data?.intakes ?? [];
@@ -201,6 +216,9 @@ export function Inbox() {
         />
         {options ? <AnalysisChoiceFields options={options} allowSkip onChange={pick} /> : null}
         <div className="row sched-actions">
+          <Button size="sm" disabled={!text.trim() || sending} onClick={() => void submitEvent()}>
+            Queue automatic planning
+          </Button>
           <Button
             variant="primary"
             size="sm"

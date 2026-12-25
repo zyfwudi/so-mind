@@ -88,6 +88,7 @@ export interface Task {
   children: string[];
   /** Tasks it depends on that are not done. `dead` ones were rejected or cancelled and never will be. */
   blocked_by: { task_id: string; title: string; status: string; dead: boolean }[];
+  flow?: { state: string; blockers: string[]; auto_requested: boolean; last_error?: string | null } | null;
 }
 
 export interface Intake {
@@ -220,7 +221,7 @@ export type LocalAgent = 'claude' | 'codex';
 export type RunPlan =
   | { kind: 'self' }
   | { kind: 'agent'; agent: LocalAgent; cwd: string; mode: 'read' | 'edit'; interactive?: boolean }
-  | { kind: 'executor'; executor_id: string };
+  | { kind: 'executor'; executor_id: string; auto?: boolean };
 
 /** The memory a task's assignee reads through. No sources means everything they may read. */
 export interface MemoryPlan {
@@ -508,8 +509,8 @@ const enc = encodeURIComponent;
 
 export const sched = {
   intakes: () => get<{ items: Intake[] }>('/intakes'),
-  submit: (content: string) =>
-    post<{ intake: Intake; created: boolean }>('/intakes', { content, source_type: 'manual' }),
+  submit: (content: string, eventPlan = false) =>
+    post<{ intake: Intake; created: boolean }>('/intakes', { content, source_type: 'manual', ...(eventPlan ? { event_plan: true } : {}) }),
   pendingIntakes: () => get<{ items: Intake[] }>('/intakes?pending=1'),
   intake: (id: string) => get<Intake>(`/intakes/${enc(id)}`),
   discardIntake: (id: string) => request<{ deleted: string }>('DELETE', `/intakes/${enc(id)}`),

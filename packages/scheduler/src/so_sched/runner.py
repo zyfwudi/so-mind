@@ -248,7 +248,11 @@ class Runner:
             return None, NO_MEMORY_NOTE
         try:
             pack = self.dispatcher.s.pull(task.id, user_id=dispatch.owner_user_id)
-        except Exception:  # noqa: BLE001 - a memory outage must not block the work, only be disclosed
+        except Exception:  # noqa: BLE001
+            # A graph-authorized automatic execution must not silently lose its context chain.
+            plan = task.metadata.get("run_plan")
+            if isinstance(plan, dict) and plan.get("auto") is True:
+                raise RuntimeError("automatic run could not read its context chain") from None
             return None, NO_MEMORY_NOTE
         return pack, ""
 

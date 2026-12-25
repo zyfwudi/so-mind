@@ -50,6 +50,8 @@ def build_prompt(task: Task, pack: MemoryPack | None, *, memory_note: str = "") 
     """
     fence = secrets.token_hex(8)
     parts = [PREAMBLE, "", f"=== BEGIN TASK {fence} ===", task.title.strip(), "", task.description.strip(), f"=== END TASK {fence} ==="]
+    if pack is not None and pack.predecessor_task_ids:
+        parts += ["", "Completed prerequisite task references: " + ", ".join(pack.predecessor_task_ids)]
     if pack is not None and pack.items:
         parts += ["", f"=== BEGIN MEMORY {fence} ==="]
         for item in pack.items:

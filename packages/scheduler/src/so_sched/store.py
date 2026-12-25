@@ -4,10 +4,12 @@ import json
 import os
 import sqlite3
 import threading
+from contextlib import contextmanager
 from dataclasses import asdict
 from pathlib import Path
 from typing import Any
 
+from .events import EVENT_SCHEMA, EventStore, emit
 from .models import (
     LOCAL_TENANT,
     Assignment,
@@ -113,9 +115,45 @@ class Store:
         self._db = sqlite3.connect(str(path), check_same_thread=False)
         self._db.row_factory = sqlite3.Row
         self._db.execute("PRAGMA foreign_keys = ON")
+        self._db.execute("PRAGMA busy_timeout = 5000")
+        if str(path) != ":memory:":
+            self._db.execute("PRAGMA journal_mode = WAL")
         self._lock = threading.RLock()
         with self._lock:
-            self._db.executescript(SCHEMA)
+            self._db.executescript(SCHEMA + EVENT_SCHEMA)
+        self._depth = 0
+        self.events = EventStore(self)
+
+    @contextmanager
+    def atomic(self):
+        """Nested savepoints let service operations commit state + outbox in one transaction."""
+        with self._lock:
+            depth = self._depth
+            name = f"nested_{depth}"
+            self._db.execute("BEGIN IMMEDIATE" if depth == 0 else f"SAVEPOINT {name}")
+            self._depth += 1
+            try:
+                yield
+                if depth == 0:
+                    self._db.commit()
+                else:
+                    self._db.execute(f"RELEASE SAVEPOINT {name}")
+            except BaseException:
+                if depth == 0:
+                    self._db.rollback()
+                else:
+                    self._db.execute(f"ROLLBACK TO SAVEPOINT {name}")
+                    self._db.execute(f"RELEASE SAVEPOINT {name}")
+                raise
+            finally:
+                self._depth -= 1
+
+    def _commit(self):
+        if not self._depth:
+            self._db.commit()
+
+    def _event(self, kind, aggregate_id, intake_id, payload):
+        return emit(self._db, self.tenant_id, kind, aggregate_id, intake_id, payload)
 
     def close(self) -> None:
         with self._lock:
@@ -125,7 +163,7 @@ class Store:
 
     def add_intake(self, intake: Intake) -> tuple[Intake, bool]:
         """Insert, or return the existing intake for the same (source_type, source_id)."""
-        with self._lock:
+        with self.atomic():
             if intake.source_id is not None:
                 row = self._db.execute(
                     "SELECT * FROM intakes WHERE tenant_id=? AND source_type=? AND source_id=?",
@@ -146,7 +184,7 @@ class Store:
                     intake.created_at,
                 ),
             )
-            self._db.commit()
+            self._event("requirement.received", intake.id, intake.id, {"intake_id": intake.id})
             return intake, True
 
     def get_intake(self, intake_id: str) -> Intake | None:
@@ -171,7 +209,7 @@ class Store:
                 else:
                     meta[key] = value
             self._db.execute("UPDATE intakes SET metadata=? WHERE id=?", (_dump(meta), intake_id))
-            self._db.commit()
+            self._commit()
             return self._intake({**dict(row), "metadata": _dump(meta)})
 
     def delete_intake(self, intake_id: str) -> bool:
@@ -183,7 +221,7 @@ class Store:
             if used:
                 return False
             cur = self._db.execute("DELETE FROM intakes WHERE id=? AND tenant_id=?", (intake_id, self.tenant_id))
-            self._db.commit()
+            self._commit()
             return cur.rowcount > 0
 
     def split_intake_ids(self) -> set[str]:
@@ -202,9 +240,17 @@ class Store:
     # tasks -------------------------------------------------------------------
 
     def save_task(self, task: Task) -> Task:
-        with self._lock:
+        with self.atomic():
+            before = self.get_task(task.id)
             self._db.execute(
-                f"INSERT OR REPLACE INTO tasks VALUES ({','.join('?' * 18)})",
+                f"""INSERT INTO tasks VALUES ({','.join('?' * 18)})
+                ON CONFLICT(id) DO UPDATE SET
+                  status=excluded.status,title=excluded.title,description=excluded.description,
+                  assigned_user_id=excluded.assigned_user_id,memory_task_id=excluded.memory_task_id,
+                  recommendations=excluded.recommendations,auto_dispatch=excluded.auto_dispatch,
+                  confirmed_by=excluded.confirmed_by,confirmed_at=excluded.confirmed_at,result=excluded.result,
+                  reason=excluded.reason,metadata=excluded.metadata,updated_at=excluded.updated_at
+                WHERE tasks.tenant_id=excluded.tenant_id""",
                 (
                     task.id,
                     self.tenant_id,
@@ -226,7 +272,12 @@ class Store:
                     task.updated_at,
                 ),
             )
-            self._db.commit()
+            if before is None or (before.status, before.assigned_user_id, before.metadata) != (task.status, task.assigned_user_id, task.metadata):
+                kind = ("task.created" if before is None else
+                        ("task.completed" if task.status == "done" else "task." + task.status)
+                        if before.status != task.status else "task.updated")
+                self._event(kind, task.id, task.intake_id,
+                            {"task_id": task.id, "status": task.status, "parent_task_id": task.parent_task_id})
         return task
 
     def get_task(self, task_id: str) -> Task | None:
@@ -283,7 +334,7 @@ class Store:
                     a.updated_at,
                 ),
             )
-            self._db.commit()
+            self._commit()
         return a
 
     def get_assignment(self, task_id: str, user_id: str) -> Assignment | None:
@@ -309,7 +360,7 @@ class Store:
             self._db.execute(
                 "DELETE FROM assignments WHERE tenant_id=? AND task_id=?", (self.tenant_id, task_id)
             )
-            self._db.commit()
+            self._commit()
 
     # members -----------------------------------------------------------------
 
@@ -319,7 +370,7 @@ class Store:
                 "INSERT OR REPLACE INTO members VALUES (?,?,?,?,?,?)",
                 (self.tenant_id, m.user_id, m.agent_id, m.display_name, _dump(m.roles), m.created_at),
             )
-            self._db.commit()
+            self._commit()
         return m
 
     def get_member(self, user_id: str) -> Member | None:
@@ -341,13 +392,13 @@ class Store:
             cur = self._db.execute(
                 "DELETE FROM members WHERE tenant_id=? AND user_id=?", (self.tenant_id, user_id)
             )
-            self._db.commit()
+            self._commit()
             return cur.rowcount > 0
 
     # grant requests ----------------------------------------------------------
 
     def add_grant(self, g: GrantRequest) -> tuple[GrantRequest, bool]:
-        with self._lock:
+        with self.atomic():
             row = self._db.execute(
                 "SELECT * FROM grant_requests WHERE tenant_id=? AND task_id=? AND memory_id=? "
                 "AND needed_by=?",
@@ -369,7 +420,9 @@ class Store:
                     g.created_at,
                 ),
             )
-            self._db.commit()
+            task = self.get_task(g.task_id)
+            if task:
+                self._event("grant.requested", g.id, task.intake_id, {"task_id": task.id})
             return g, True
 
     def list_grants(self, owner: str | None = None, status: str | None = "open") -> list[GrantRequest]:
@@ -385,13 +438,25 @@ class Store:
             rows = self._db.execute(sql, args).fetchall()
         return [self._grant(r) for r in rows]
 
-    def set_grant_status(self, grant_id: str, status: str) -> bool:
+    def task_grants_pending(self, task_id: str, user_id: str) -> bool:
         with self._lock:
+            return self._db.execute(
+                "SELECT 1 FROM grant_requests WHERE tenant_id=? AND task_id=? AND needed_by=? AND status!='granted' LIMIT 1",
+                (self.tenant_id, task_id, user_id),
+            ).fetchone() is not None
+
+    def set_grant_status(self, grant_id: str, status: str) -> bool:
+        with self.atomic():
+            previous = self._db.execute("SELECT task_id,status FROM grant_requests WHERE tenant_id=? AND id=?",
+                                        (self.tenant_id, grant_id)).fetchone()
             cur = self._db.execute(
                 "UPDATE grant_requests SET status=? WHERE id=? AND tenant_id=?",
                 (status, grant_id, self.tenant_id),
             )
-            self._db.commit()
+            if previous and previous["status"] != status:
+                task = self.get_task(previous["task_id"])
+                if task:
+                    self._event("grant." + status, grant_id, task.intake_id, {"task_id": task.id})
             return cur.rowcount > 0
 
     # executors ---------------------------------------------------------------
@@ -409,7 +474,7 @@ class Store:
                 "INSERT OR REPLACE INTO executors VALUES (?,?,?,?,?,?,?)",
                 (e.id, self.tenant_id, e.owner_user_id, e.name, e.kind, _dump(e.spec), e.created_at),
             )
-            self._db.commit()
+            self._commit()
         return e
 
     def get_executor(self, executor_id: str) -> Executor | None:
@@ -434,13 +499,14 @@ class Store:
             cur = self._db.execute(
                 "DELETE FROM executors WHERE id=? AND tenant_id=?", (executor_id, self.tenant_id)
             )
-            self._db.commit()
+            self._commit()
             return cur.rowcount > 0
 
     # dispatches --------------------------------------------------------------
 
     def save_dispatch(self, d: Dispatch) -> Dispatch:
-        with self._lock:
+        with self.atomic():
+            previous = self.get_dispatch(d.id)
             d.updated_at = now_ms()
             self._db.execute(
                 f"INSERT OR REPLACE INTO dispatches VALUES ({','.join('?' * 15)})",
@@ -462,7 +528,11 @@ class Store:
                     d.updated_at,
                 ),
             )
-            self._db.commit()
+            if previous is None or (previous.status, previous.outcome) != (d.status, d.outcome):
+                task = self.get_task(d.task_id)
+                if task:
+                    self._event("dispatch." + d.status, d.id, task.intake_id,
+                                {"task_id": d.task_id, "dispatch_id": d.id, "status": d.status, "outcome": d.outcome})
         return d
 
     def get_dispatch(self, dispatch_id: str) -> Dispatch | None:
@@ -514,7 +584,7 @@ class Store:
                     a.updated_at,
                 ),
             )
-            self._db.commit()
+            self._commit()
         return a
 
     def get_advice(self, advice_id: str) -> Advice | None:

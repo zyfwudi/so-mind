@@ -64,6 +64,7 @@ class Forbidden(PermissionError):
 
 def _task_view(s: Scheduler, task) -> dict[str, Any]:
     out = asdict(task)
+    out["flow"] = s.store.events.ready_view(task.id)
     out["children"] = [c.id for c in s.store.list_tasks(parent=task.id)]
     # What it still waits on, so the card can say so before a start is refused.
     out["blocked_by"] = [asdict(b) for b in s.blockers(task)] if task.status in ("pending_confirm", "assigned") else []
@@ -140,12 +141,18 @@ class Api:
         if route == "GET /sched/whoami":
             return 200, {"user": self.user(user_header), "member": _as(s.store.get_member(self.user(user_header)))}
         if route == "POST /sched/intakes":
+            event_plan = body.get("event_plan", False)
+            if not isinstance(event_plan, bool):
+                raise BadRequest("event_plan must be boolean")
+            if event_plan and not self.command_executors:
+                raise Forbidden("event planning is available only in the trusted local profile")
             intake, created = s.submit(
                 _str(body, "content"),
                 source_type=body.get("source_type") or "manual",
                 source_id=body.get("source_id"),
-                created_by=body.get("created_by") or user_header or self.default_user,
+                created_by=self.user(user_header) if event_plan else body.get("created_by") or user_header or self.default_user,
                 metadata=body.get("metadata") if isinstance(body.get("metadata"), dict) else None,
+                event_plan=event_plan,
             )
             return (201 if created else 200), {"intake": asdict(intake), "created": created}
         if route == "GET /sched/intakes":
@@ -283,6 +290,8 @@ class Api:
             if "memory" in body:
                 task = s.set_memory_plan(m[1], user_id=who, plan=body["memory"])
             if "run" in body:
+                if isinstance(body["run"], dict) and body["run"].get("auto") is True and not self.command_executors:
+                    raise Forbidden("automatic execution requires the trusted local profile")
                 task = s.set_run_plan(m[1], user_id=who, plan=body["run"])
             if "workspace" in body:
                 task = s.set_workspace(m[1], user_id=who, workspace=body["workspace"])

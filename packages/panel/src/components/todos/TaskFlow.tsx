@@ -118,7 +118,7 @@ export function TaskFlow(props: {
     if (!task) return;
     const ok = await confirm({
       title: `Remove “${task.title}”?`,
-      body: 'It is cancelled and leaves everyone’s todos. Tasks waiting for it will not be held up by it any more.',
+      body: 'It is cancelled and leaves everyone’s todos. Tasks that depend on it will wait until their dependency links are changed.',
       confirmLabel: 'Remove',
       danger: true,
     });
@@ -236,6 +236,7 @@ export function TaskFlow(props: {
               Open task
             </Button>
           </div>
+          {task.flow ? <p className="dim">Event flow: {task.flow.state.replaceAll('_', ' ')}{mine && task.flow.last_error ? ` · ${task.flow.last_error}` : ''}</p> : null}
           {!mine ? (
             <p className="dim">
               This task belongs to someone else. You can see where it is, not change it.

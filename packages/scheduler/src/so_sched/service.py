@@ -3,6 +3,7 @@ from __future__ import annotations
 import os
 import threading
 from dataclasses import dataclass
+from functools import wraps
 
 from .agents import find_cli
 from .analyzer import (
@@ -94,6 +95,15 @@ def blocker_message(blockers: list[Blocker]) -> str:
     return "waiting for: " + ", ".join(f"'{b.title}' ({b.status})" for b in blockers)
 
 
+def _atomic(method):
+    """State transitions and their outbox events share the authoritative Store transaction."""
+    @wraps(method)
+    def wrapped(self, *args, **kwargs):
+        with self.store.atomic():
+            return method(self, *args, **kwargs)
+    return wrapped
+
+
 class Scheduler:
     """Orchestrates intake -> split -> confirm -> claim -> complete. All state lives in the Store."""
 
@@ -126,16 +136,22 @@ class Scheduler:
         source_id: str | None = None,
         created_by: str | None = None,
         metadata: dict | None = None,
+        event_plan: bool = False,
     ) -> tuple[Intake, bool]:
         if not content.strip():
             raise ValueError("content must not be empty")
+        meta = dict(metadata or {})
+        # Reserved execution policy, never inherited from arbitrary metadata.
+        meta.pop("event_plan", None)
+        if event_plan:
+            meta["event_plan"] = True
         return self.store.add_intake(
             Intake(
                 content=content.strip(),
                 source_type=source_type,
                 source_id=source_id,
                 created_by=created_by,
-                metadata=metadata or {},
+                metadata=meta,
             )
         )
 
@@ -163,7 +179,14 @@ class Scheduler:
             project = self._project_of(intake)
             if project:
                 task.metadata[WORKSPACE_KEY] = project
-            self._recommend(task)
+            self._recommend(task, persist=False)
+            with self.store.atomic():
+                existing = self.store.list_tasks(intake_id=intake_id)
+                if existing:
+                    return SplitResult(intake, SplitPlan(bool(len(existing) > 1), "already split"), existing)
+                if self.store.get_intake(intake_id) is None:
+                    raise NotFound(f"unknown intake {intake_id}")
+                self.store.save_task(task)
             # Only a small requirement, split cleanly by a working LLM, may skip the confirmation.
             if not plan.degraded:
                 self._maybe_auto_dispatch(task)
@@ -180,7 +203,6 @@ class Scheduler:
             metadata={"container": True},
         )
         transition(parent, "assigned", parent.reason)
-        self.store.save_task(parent)
         tasks = [parent]
         ids: dict[str, str] = {}
         for draft in plan.subtasks:
@@ -201,10 +223,17 @@ class Scheduler:
                 # The planner already matched people to this subtask; recalling again would only repeat it.
                 child.recommendations = self._recommendations(draft.suggested)
                 child.metadata["recommendation_note"] = "suggested by the planner when it was made"
-                self.store.save_task(child)
             else:
-                self._recommend(child)
+                self._recommend(child, persist=False)
             tasks.append(child)
+        with self.store.atomic():
+            existing = self.store.list_tasks(intake_id=intake_id)
+            if existing:
+                return SplitResult(intake, SplitPlan(bool(len(existing) > 1), "already split"), existing)
+            if self.store.get_intake(intake_id) is None:
+                raise NotFound(f"unknown intake {intake_id}")
+            for task in tasks:
+                self.store.save_task(task)
         return SplitResult(intake, plan, tasks)
 
     # analysis ----------------------------------------------------------------
@@ -400,33 +429,35 @@ class Scheduler:
         workspace: dict | None = None,
     ) -> Task:
         """A person accepts the proposal and names who does it. Nothing is assigned without this."""
-        task = self._task(task_id)
-        self._not_container(task)
-        if self.store.get_member(assignee) is None:
-            raise Conflict(f"{assignee} is not a registered member")
-        if not confirmed_by.strip():
-            raise ValueError("confirmed_by must not be empty")
-        transition(task, "assigned", reason or f"confirmed by {confirmed_by}, assigned to {assignee}")
-        task.assigned_user_id = assignee
-        task.confirmed_by = confirmed_by
-        task.auto_dispatch = auto
-        task.confirmed_at = now_ms()
-        task.memory_task_id = task.memory_task_id or new_id("mtask")
-        if workspace is not None:
-            task.metadata[WORKSPACE_KEY] = clean_workspace(workspace)
-        self.store.save_task(task)
-        self.store.save_assignment(
-            Assignment(
-                task_id=task.id,
-                assigned_to=assignee,
-                status="assigned",
-                reason=task.reason,
-                confirmed_at=task.confirmed_at,
+        with self.store.atomic():
+            task = self._task(task_id)
+            self._not_container(task)
+            if self.store.get_member(assignee) is None:
+                raise Conflict(f"{assignee} is not a registered member")
+            if not confirmed_by.strip():
+                raise ValueError("confirmed_by must not be empty")
+            transition(task, "assigned", reason or f"confirmed by {confirmed_by}, assigned to {assignee}")
+            task.assigned_user_id = assignee
+            task.confirmed_by = confirmed_by
+            task.auto_dispatch = auto
+            task.confirmed_at = now_ms()
+            task.memory_task_id = task.memory_task_id or new_id("mtask")
+            if workspace is not None:
+                task.metadata[WORKSPACE_KEY] = clean_workspace(workspace)
+            self.store.save_task(task)
+            self.store.save_assignment(
+                Assignment(
+                    task_id=task.id,
+                    assigned_to=assignee,
+                    status="assigned",
+                    reason=task.reason,
+                    confirmed_at=task.confirmed_at,
+                )
             )
-        )
         self._request_grants(task)
         return task
 
+    @_atomic
     def reject(self, task_id: str, *, by: str, reason: str) -> Task:
         task = self._task(task_id)
         transition(task, "rejected", f"rejected by {by}: {reason}")
@@ -435,6 +466,7 @@ class Scheduler:
         self._rollup(task)
         return task
 
+    @_atomic
     def cancel(self, task_id: str, *, by: str, reason: str) -> Task:
         task = self._task(task_id)
         transition(task, "cancelled", f"cancelled by {by}: {reason}")
@@ -443,6 +475,7 @@ class Scheduler:
         self._rollup(task)
         return task
 
+    @_atomic
     def reassign(self, task_id: str, *, by: str, assignee: str, reason: str = "") -> Task:
         """Move an assigned task to someone else. Only before work was claimed."""
         task = self._task(task_id)
@@ -452,6 +485,7 @@ class Scheduler:
             raise Conflict(f"{assignee} is not a registered member")
         self.store.delete_assignments(task.id)
         task.assigned_user_id = assignee
+        task.metadata.pop(RUN_PLAN_KEY, None)
         task.reason = reason or f"reassigned by {by} to {assignee}"
         task.updated_at = now_ms()
         self.store.save_task(task)
@@ -462,11 +496,15 @@ class Scheduler:
 
     # execution ---------------------------------------------------------------
 
+    @_atomic
     def claim(self, task_id: str, *, user_id: str) -> Task:
         task = self._task(task_id)
         asg = self.store.get_assignment(task.id, user_id)
         if asg is None or task.assigned_user_id != user_id:
             raise Conflict(f"task {task.id} is not assigned to {user_id}")
+        waiting = self.blockers(task)
+        if waiting:
+            raise Conflict(blocker_message(waiting))
         transition(task, "claimed", f"claimed by {user_id}")
         self.store.save_task(task)
         asg.status = "claimed"
@@ -474,6 +512,7 @@ class Scheduler:
         self.store.save_assignment(asg)
         return task
 
+    @_atomic
     def start_run(self, task_id: str, *, user_id: str) -> Task:
         """Claim and start in one step: the assignee's executor takes the task."""
         task = self.claim(task_id, user_id=user_id)
@@ -481,6 +520,7 @@ class Scheduler:
         self.store.save_task(task)
         return task
 
+    @_atomic
     def hand_over(self, task_id: str, *, reason: str) -> Task:
         """The work moved to a live session its owner sits in: running becomes claimed, still theirs."""
         task = self._task(task_id)
@@ -495,6 +535,7 @@ class Scheduler:
             self.store.save_assignment(asg)
         return task
 
+    @_atomic
     def release(self, task_id: str, *, reason: str) -> Task:
         """Put a started task back on its assignee's todo list, e.g. after a failed attempt."""
         task = self._task(task_id)
@@ -511,6 +552,7 @@ class Scheduler:
             self.store.save_assignment(asg)
         return task
 
+    @_atomic
     def complete(self, task_id: str, *, user_id: str, result: str = "") -> Task:
         task = self._task(task_id)
         if task.assigned_user_id != user_id:
@@ -543,11 +585,26 @@ class Scheduler:
             opts["k"] = k
         if token_budget or budget:
             opts["token_budget"] = token_budget or budget
-        pack = build_pack(self.memory, task, member, **opts)
-        asg.pulled_at = now_ms()
-        self.store.save_assignment(asg)
+        predecessors = []
+        for dep_id in task.metadata.get("depends_on", []):
+            dep = self.store.get_task(dep_id)
+            if dep and dep.intake_id == task.intake_id and dep.status == "done":
+                predecessors.append({"task_id": dep.id, "title": dep.title})
+        pack = build_pack(self.memory, task, member, predecessors=predecessors, **opts)
+        # The recall was a network call: recheck identity and state, never revive a stale assignment.
+        with self.store.atomic():
+            current = self._task(task.id)
+            current_asg = self.store.get_assignment(task.id, user_id)
+            if (current.assigned_user_id != user_id or current_asg is None or
+                    current.memory_task_id != task.memory_task_id or
+                    current.metadata.get(MEMORY_PLAN_KEY) != task.metadata.get(MEMORY_PLAN_KEY) or
+                    current.metadata.get("depends_on") != task.metadata.get("depends_on")):
+                raise Conflict("task context changed during recall; pull again")
+            current_asg.pulled_at = now_ms()
+            self.store.save_assignment(current_asg)
         return pack
 
+    @_atomic
     def set_memory_plan(self, task_id: str, *, user_id: str, plan: dict | None) -> Task:
         """Choose which memory a task's assignee reads: only the assignee may, and only before it is done.
 
@@ -635,6 +692,7 @@ class Scheduler:
             return self.confirm(child.id, confirmed_by=by, assignee=assignee)
         return self.store.get_task(child.id) or child
 
+    @_atomic
     def set_collection_open(self, task_id: str, *, by: str, open: bool) -> Task:
         parent = self._collection(task_id, by)
         parent.metadata["open"] = bool(open)
@@ -649,6 +707,7 @@ class Scheduler:
                 self.store.save_task(parent)
         return self.store.get_task(parent.id) or parent
 
+    @_atomic
     def set_depends_on(self, task_id: str, *, by: str, depends_on: list[str]) -> Task:
         """Say which tasks of the same collection this one waits for.
 
@@ -677,6 +736,7 @@ class Scheduler:
         self.store.save_task(task)
         return task
 
+    @_atomic
     def set_workspace(self, task_id: str, *, user_id: str, workspace: dict | None) -> Task:
         """Name the project a task is about. On a collection it also fills in the subtasks that have none."""
         task = self._task(task_id)
@@ -701,6 +761,7 @@ class Scheduler:
                     self.store.save_task(child)
         return task
 
+    @_atomic
     def set_run_plan(self, task_id: str, *, user_id: str, plan: dict | None) -> Task:
         """Choose who does a task. Same rules as the memory chain; nothing starts from here."""
         task = self._task(task_id)
@@ -716,12 +777,14 @@ class Scheduler:
                 ex = self.store.get_executor(clean["executor_id"])
                 if ex is None or ex.owner_user_id != user_id:
                     raise Conflict("that digital employee is not yours")
+                if clean.get("auto") and (ex.spec.get("interactive") or ex.spec.get("auto")):
+                    raise Conflict("automatic flow needs a registered non-interactive executor")
             task.metadata[RUN_PLAN_KEY] = clean
         task.updated_at = now_ms()
         self.store.save_task(task)
         return task
 
-    def _recommend(self, task: Task) -> None:
+    def _recommend(self, task: Task, *, persist: bool = True) -> None:
         """Suggest assignees from what each member can read. Never blocks: no memory, no suggestions."""
         if self.memory is not None and not task.metadata.get("container"):
             try:
@@ -730,7 +793,8 @@ class Scheduler:
                     task.metadata["recommendation_note"] = "no member has relevant readable memory"
             except MemoryUnavailable as exc:
                 task.metadata["recommendation_note"] = f"memory unavailable: {exc}"
-        self.store.save_task(task)
+        if persist:
+            self.store.save_task(task)
 
     def _maybe_auto_dispatch(self, task: Task) -> None:
         """Confirm on a person's behalf only when every safety condition holds.
@@ -770,8 +834,11 @@ class Scheduler:
         try:
             find_missing_grants(self.memory, self.store, task, assignee, self.store.list_members())
         except MemoryUnavailable as exc:
-            task.metadata["grant_note"] = f"memory unavailable: {exc}"
-            self.store.save_task(task)
+            with self.store.atomic():
+                current = self.store.get_task(task.id)
+                if current and current.assigned_user_id == task.assigned_user_id and current.status == task.status:
+                    current.metadata["grant_note"] = "memory unavailable"
+                    self.store.save_task(current)
 
     # members -----------------------------------------------------------------
 
@@ -797,7 +864,8 @@ class Scheduler:
         for dep_id in deps if isinstance(deps, list) else []:
             dep = self.store.get_task(dep_id) if isinstance(dep_id, str) else None
             if dep is None:
-                continue  # a vanished prerequisite cannot block forever
+                out.append(Blocker(str(dep_id), "missing prerequisite", "missing", True))
+                continue
             if dep.status != "done":
                 out.append(Blocker(dep.id, dep.title, dep.status, dep.status in ("rejected", "cancelled")))
         return out

@@ -79,3 +79,17 @@ Use SoMind / `so-mind` and `@so-mind/*` for new code, `SO_MIND_*` for configurat
 ## Coding Agent compatibility
 
 Keep model inference and authentication in the native client. `coding-agents` only handles native hook events and local MCP memory tools; it must not read provider credentials, set a base URL/provider, forward model traffic, or require the legacy proxy. Explicitly disable model lanes in this adapter. Reuse the Agent facade for recall, private capture, redaction, deduplication, session scoping and deterministic distillation. Never infer authorization from workspace or session tags. Host settings are generated for review/merge, never overwritten. Test through actual CLI stdio, temp SQLite, and a fake gateway verifying zero model requests.
+
+
+## Event-driven collaboration branch
+
+SoMind's core is user-centered context/memory chain assembly and cross-agent
+handoff. Task Graph is authoritative for dependency decisions; event transport
+is responsible for reliable wakeup, not new model inference or access rights.
+Use reference-only transactional outbox, consumer idempotence, and atomic
+local projection/ack. Keep LLM, memory and executor calls outside DB transactions.
+A graph event cannot authorize a command. Auto execution requires explicit
+assignee opt-in to their registered executor, trusted local profile, current
+dependencies and consent, and no previous attempt. Lost execution requires
+human reconciliation. A memory reference or grant status is not an ACL grant;
+all recall goes through the existing Agent facade as the assignee.

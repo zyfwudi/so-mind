@@ -28,6 +28,7 @@ class MemoryPack:
     token_used: int = 0
     token_budget: int = DEFAULT_TOKEN_BUDGET
     dropped: int = 0
+    predecessor_task_ids: list[str] = field(default_factory=list)
 
 
 def query_for(task: Task) -> str:
@@ -42,14 +43,20 @@ def build_pack(
     token_budget: int = DEFAULT_TOKEN_BUDGET,
     k: int = 20,
     sources: list[dict] | None = None,
+    predecessors: list[dict[str, str]] | None = None,
 ) -> MemoryPack:
     """Recall as the assignee, with the task id so task-bound memory opens up, then trim to budget.
 
     `sources` narrows the read to the task's memory chain; the agent still applies the assignee's ACL.
     """
     extra = {"sources": sources} if sources else {}
-    hits = memory.recall(query_for(task), as_member=assignee, task_id=task.memory_task_id, k=k, **extra)
-    pack = MemoryPack(task.id, task.memory_task_id, token_budget=token_budget)
+    refs = predecessors or []
+    query = query_for(task)
+    if refs:
+        query += "\nCompleted prerequisites: " + "; ".join(p["title"] for p in refs)
+    hits = memory.recall(query, as_member=assignee, task_id=task.memory_task_id, k=k, **extra)
+    pack = MemoryPack(task.id, task.memory_task_id, token_budget=token_budget,
+                      predecessor_task_ids=[p["task_id"] for p in refs])
     for h in sorted(hits, key=lambda x: x.score, reverse=True):
         if pack.token_used + h.token_count > token_budget:
             pack.dropped += 1

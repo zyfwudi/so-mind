@@ -53,48 +53,59 @@ class Dispatcher:
 
     # starting ----------------------------------------------------------------
 
-    def dispatch(self, task_id: str, executor_id: str, *, by: str) -> Dispatch:
+    def dispatch(self, task_id: str, executor_id: str, *, by: str, automatic: bool = False) -> Dispatch:
         store = self.s.store
         with self._lock:
-            task = store.get_task(task_id)
-            if task is None:
-                raise NotFound(f"unknown task {task_id}")
-            executor = store.get_executor(executor_id)
-            # Someone else's executor looks exactly like a missing one.
-            if executor is None or executor.owner_user_id != by:
-                raise NotFound(f"unknown executor {executor_id}")
-            if task.metadata.get("container"):
-                raise Conflict("this task only groups subtasks; dispatch the subtasks instead")
-            if task.status != "assigned" or task.assigned_user_id != by:
-                raise Conflict(f"task {task.id} is not assigned to {by} or is not waiting ({task.status})")
-            if self.launcher is None:
-                raise Conflict("no executor runner is running; start the scheduler with `serve`")
-            waiting = self.s.blockers(task)
-            if waiting:
-                raise Conflict(blocker_message(waiting))
-            history = store.list_dispatches(task_id=task.id)
-            if self._failures(history) >= MAX_FAILURES:
-                raise Conflict(f"{MAX_FAILURES} attempts failed; hand this task to a person (reassign)")
-            running = [d for d in store.list_dispatches(status="running") if d.owner_user_id == by]
-            if len(running) >= MAX_RUNNING_PER_OWNER:
-                raise Conflict(f"{by} already has {MAX_RUNNING_PER_OWNER} executors running")
+            with store.atomic():
+                task = store.get_task(task_id)
+                if task is None:
+                    raise NotFound(f"unknown task {task_id}")
+                executor = store.get_executor(executor_id)
+                # Someone else's executor looks exactly like a missing one.
+                if executor is None or executor.owner_user_id != by:
+                    raise NotFound(f"unknown executor {executor_id}")
+                if task.metadata.get("container"):
+                    raise Conflict("this task only groups subtasks; dispatch the subtasks instead")
+                if task.status != "assigned" or task.assigned_user_id != by:
+                    raise Conflict(f"task {task.id} is not assigned to {by} or is not waiting ({task.status})")
+                if self.launcher is None:
+                    raise Conflict("no executor runner is running; start the scheduler with `serve`")
+                waiting = self.s.blockers(task)
+                if waiting:
+                    raise Conflict(blocker_message(waiting))
+                history = store.list_dispatches(task_id=task.id)
+                if automatic:
+                    plan = task.metadata.get("run_plan", {})
+                    if not isinstance(plan, dict) or plan.get("kind") != "executor" or plan.get("auto") is not True or plan.get("executor_id") != executor.id:
+                        raise Conflict("automatic run is no longer authorized")
+                    if history:
+                        raise Conflict("automatic flow never repeats an execution attempt")
+                    if executor.spec.get("interactive") or executor.spec.get("auto"):
+                        raise Conflict("automatic flow needs a registered non-interactive executor")
+                    if store.task_grants_pending(task.id, by):
+                        raise Conflict("memory consent is outstanding")
+                if self._failures(history) >= MAX_FAILURES:
+                    raise Conflict(f"{MAX_FAILURES} attempts failed; hand this task to a person (reassign)")
+                running = [d for d in store.list_dispatches(status="running") if d.owner_user_id == by]
+                if len(running) >= MAX_RUNNING_PER_OWNER:
+                    raise Conflict(f"{by} already has {MAX_RUNNING_PER_OWNER} executors running")
 
-            clash = self._editing_clash(executor, running)
-            if clash:
-                raise Conflict(clash)
+                clash = self._editing_clash(executor, running)
+                if clash:
+                    raise Conflict(clash)
 
-            token = secrets.token_urlsafe(32)
-            d = Dispatch(
-                task_id=task.id,
-                executor_id=executor.id,
-                owner_user_id=by,
-                attempt=len(history) + 1,
-                retry_of=history[-1].id if history else None,
-                token_hash=_hash(token),
-                lease_until=self.clock() + self._lease_ms(executor),
-            )
-            task = self.s.start_run(task.id, user_id=by)
-            store.save_dispatch(d)
+                token = secrets.token_urlsafe(32)
+                d = Dispatch(
+                    task_id=task.id,
+                    executor_id=executor.id,
+                    owner_user_id=by,
+                    attempt=len(history) + 1,
+                    retry_of=history[-1].id if history else None,
+                    token_hash=_hash(token),
+                    lease_until=self.clock() + self._lease_ms(executor),
+                )
+                task = self.s.start_run(task.id, user_id=by)
+                store.save_dispatch(d)
             try:
                 self.launcher.launch(d, executor, task, token)
             except Exception as exc:  # noqa: BLE001 - a launcher bug must not strand the task
@@ -169,12 +180,13 @@ class Dispatcher:
             if not ok:
                 self._settle(d, "failed", error=clip(detail, MAX_ERROR))
                 return
-            d.status, d.outcome, d.lease_until = "settled", "handed_off", None  # type: ignore[assignment]
-            d.summary, d.error = clip(detail, MAX_SUMMARY), None
-            self.s.store.save_dispatch(d)
-            task = self.s.store.get_task(d.task_id)
-            if task is not None and task.status == "running":
-                self.s.hand_over(task.id, reason=f"opened in a terminal window for {d.owner_user_id} (attempt {d.attempt})")
+            with self.s.store.atomic():
+                d.status, d.outcome, d.lease_until = "settled", "handed_off", None  # type: ignore[assignment]
+                d.summary, d.error = clip(detail, MAX_SUMMARY), None
+                self.s.store.save_dispatch(d)
+                task = self.s.store.get_task(d.task_id)
+                if task is not None and task.status == "running":
+                    self.s.hand_over(task.id, reason=f"opened in a terminal window for {d.owner_user_id} (attempt {d.attempt})")
 
     # leases ------------------------------------------------------------------
 
@@ -241,20 +253,25 @@ class Dispatcher:
         error: str | None = None,
     ) -> None:
         store = self.s.store
-        d.status, d.outcome, d.lease_until = status, outcome, None  # type: ignore[assignment]
-        d.summary, d.error = summary, error
-        store.save_dispatch(d)
-        task = store.get_task(d.task_id)
-        if task is None or task.status != "running":
-            return  # a person already moved it
-        if outcome == "succeeded":
-            self.s.complete(task.id, user_id=d.owner_user_id, result=summary or "")
-            return
-        reason = f"attempt {d.attempt} {'lost' if status == 'lost' else outcome}: {error or 'no detail'}"
-        self.s.release(task.id, reason=reason)
-        if self._failures(store.list_dispatches(task_id=task.id)) >= MAX_FAILURES:
-            task = store.get_task(task.id)
-            if task is not None:
-                task.metadata["circuit_broken"] = True
-                task.reason = f"{MAX_FAILURES} attempts failed; hand this task to a person"
-                store.save_task(task)
+        with store.atomic():
+            current = store.get_dispatch(d.id)
+            if current is None or current.status != "running":
+                return
+            d = current
+            d.status, d.outcome, d.lease_until = status, outcome, None  # type: ignore[assignment]
+            d.summary, d.error = summary, error
+            store.save_dispatch(d)
+            task = store.get_task(d.task_id)
+            if task is None or task.status != "running":
+                return  # a person already moved it
+            if outcome == "succeeded":
+                self.s.complete(task.id, user_id=d.owner_user_id, result=summary or "")
+                return
+            reason = f"attempt {d.attempt} {'lost' if status == 'lost' else outcome}: {error or 'no detail'}"
+            self.s.release(task.id, reason=reason)
+            if self._failures(store.list_dispatches(task_id=task.id)) >= MAX_FAILURES:
+                task = store.get_task(task.id)
+                if task is not None:
+                    task.metadata["circuit_broken"] = True
+                    task.reason = f"{MAX_FAILURES} attempts failed; hand this task to a person"
+                    store.save_task(task)

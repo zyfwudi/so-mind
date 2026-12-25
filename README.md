@@ -250,6 +250,16 @@ curl http://127.0.0.1:8787/api/playground/status
 
 仅在 loopback 上进行本地开发。没有 token 的本地 API 不具备认证；绑定其他地址要求独立的访问凭证，不能以此代替生产多租户授权。
 
+### Event-driven collaboration (local prototype)
+
+SoMind coordinates a user's Task Graph and Memory Graph through task-specific
+Context Chains. The local scheduler can now run a persistent transactional
+Inbox/Outbox loop to queue planning and wake explicitly authorized registered
+executors when dependencies and consent are ready. See the
+[Scheduler event flow guide](packages/scheduler/README.md). Native agent models
+and authentication remain unchanged. Automatic semantic result ingestion and
+distributed coordination are future work.
+
 ### Scheduler CLI
 
 Python **3.10+**，核心只依赖标准库。可直接检查入口：
